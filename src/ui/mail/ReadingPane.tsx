@@ -3,7 +3,9 @@ import { api } from "../../api/client";
 import { toVemError } from "../../api/errors";
 import type { MailWarning, MessageDetail, VemError } from "../../api/types";
 import { t } from "../../i18n";
+import { Avatar } from "../common/Avatar";
 import { ErrorBox } from "../common/ErrorBox";
+import { Icon } from "../common/Icon";
 import { TagChip } from "../common/TagChip";
 import { formatAddressList } from "../compose/address";
 import { displayName, formatBytes, readableDate } from "../format";
@@ -162,30 +164,55 @@ export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) 
             {t("read.editDraft")}
           </button>
         )}
-        <button type="button" onClick={() => respond(message, "reply")}>{t("read.reply")}</button>
-        <button type="button" onClick={() => respond(message, "replyAll")}>{t("read.replyAll")}</button>
-        <button type="button" disabled={isForwarding} onClick={() => respond(message, "forward")}>{t("read.forward")}</button>
-        {canDelete && (
-          <button type="button" onClick={() => remove([message.id]).then((ok) => ok && onRemoved())}>{t("read.delete")}</button>
-        )}
-        {junkTarget && (
-          <button type="button" onClick={() => void move([message.id], junkTarget.id).then((ok) => ok && onRemoved())}>
-            {isJunk ? t("read.notJunk") : t("read.junk")}
+        <span className="action-group">
+          <button type="button" className={isDraft ? undefined : "primary"} onClick={() => respond(message, "reply")}>
+            <Icon name="reply" />
+            {t("read.reply")}
           </button>
-        )}
-        <button type="button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? "none" : "move")}>
-          {t("read.move")}
-        </button>
-        <button type="button" aria-expanded={panel === "label"} onClick={() => setPanel(panel === "label" ? "none" : "label")}>
-          {t("read.label")}
-        </button>
-        <button type="button" aria-pressed={message.important} onClick={toggleImportant}>
-          {message.important ? `★ ${t("read.unmarkImportant")}` : `☆ ${t("read.markImportant")}`}
-        </button>
-        {/* Android's WebView has no print dialog behind window.print(). */}
-        {!isPhone && (
-          <button type="button" onClick={() => window.print()}>{t("read.print")}</button>
-        )}
+          <button type="button" onClick={() => respond(message, "replyAll")}>
+            <Icon name="replyAll" />
+            {t("read.replyAll")}
+          </button>
+          <button type="button" disabled={isForwarding} onClick={() => respond(message, "forward")}>
+            <Icon name="forward" />
+            {t("read.forward")}
+          </button>
+        </span>
+        <span className="action-group">
+          {canDelete && (
+            <button type="button" onClick={() => remove([message.id]).then((ok) => ok && onRemoved())}>
+              <Icon name="trash" />
+              {t("read.delete")}
+            </button>
+          )}
+          <button type="button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? "none" : "move")}>
+            <Icon name="move" />
+            {t("read.move")}
+          </button>
+          <button type="button" aria-expanded={panel === "label"} onClick={() => setPanel(panel === "label" ? "none" : "label")}>
+            <Icon name="label" />
+            {t("read.label")}
+          </button>
+          <button type="button" aria-pressed={message.important} onClick={toggleImportant}>
+            <Icon name="star" filled={message.important} />
+            {message.important ? t("read.unmarkImportant") : t("read.markImportant")}
+          </button>
+        </span>
+        <span className="action-group">
+          {junkTarget && (
+            <button type="button" onClick={() => void move([message.id], junkTarget.id).then((ok) => ok && onRemoved())}>
+              <Icon name="junk" />
+              {isJunk ? t("read.notJunk") : t("read.junk")}
+            </button>
+          )}
+          {/* Android's WebView has no print dialog behind window.print(). */}
+          {!isPhone && (
+            <button type="button" onClick={() => window.print()}>
+              <Icon name="print" />
+              {t("read.print")}
+            </button>
+          )}
+        </span>
       </div>
       {isForwarding && (
         <p className="calm-line no-print" role="status">
@@ -278,6 +305,8 @@ function MessageHeader({ message }: { message: MessageDetail }) {
   return (
     <header className="message-header">
       <h2>{message.subject || t("list.noSubject")}</h2>
+      <div className="message-from">
+        <Avatar name={displayName(message.from)} email={message.from.email} />
       <dl>
         <dt>{t("read.from")}</dt>
         <dd>
@@ -294,6 +323,7 @@ function MessageHeader({ message }: { message: MessageDetail }) {
         <dt>{t("read.date")}</dt>
         <dd>{readableDate(message.date)}</dd>
       </dl>
+      </div>
     </header>
   );
 }

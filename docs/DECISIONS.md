@@ -186,6 +186,18 @@ one by itself.
   the text, simple formatting (bold, italic, underline, a list, larger text, colour) sent as HTML
   with a plain-text copy, and photos placed in the text (inline, `cid:` parts in
   `multipart/related`). Nothing else: no tables, fonts or HTML source.
+- **Decision 34, a lighter look (Martijn, 20 November 2026: "lelijk" and "niet gebruiksvriendelijk";
+  approved the shown proposal with "Goed, bouw het in").** Replaces the colours and the button edge
+  of decision 27; the navy, the system font, 7:1 text and the 44px targets stay. The desk is a cool
+  light grey (`#f3f5f8`) instead of cream. Buttons are soft filled shapes (`#e9eef4`) with a
+  transparent 2px edge instead of a dark frame; an unavailable button gets a dashed edge; Windows
+  contrast themes get every frame back. A small line icon sits next to the word on the main buttons,
+  the folders and the message buttons (the word is always there, `docs/screens.md`). The list shows
+  a round badge with the sender's initials, name and real address on one line, the subject and the
+  first words of the message, so more messages fit. Above an open message Beantwoorden is the navy
+  button and the rest are white buttons in one wrapping row. Search is one rounded field with a
+  magnifier; where to look is one joined switch. Labels in the folder list are a coloured dot and
+  their name.
 
 ## Open
 
@@ -339,3 +351,4 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-19 | Decision 31: the message list loads on by itself while scrolling (Martijn) |
 | 2026-11-19 | Decision 32: several addresses in one mailbox, a Postvak IN per domain (Martijn) |
 | 2026-11-19 | Decision 33: Write gets formatting, BCC, Dutch spellcheck and photos in the text (Martijn) |
+| 2026-11-20 | Decision 34: a lighter look with icons, soft buttons and a fuller message list (Martijn) |

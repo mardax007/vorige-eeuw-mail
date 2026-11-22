@@ -3,7 +3,8 @@ import { ALL_INBOXES_ID } from "../../api/commands";
 import { api } from "../../api/client";
 import type { Account, DomainInbox, Folder } from "../../api/types";
 import { t } from "../../i18n";
-import { TagChip } from "../common/TagChip";
+import { Icon, type IconName } from "../common/Icon";
+import { tagColor } from "../tags";
 import { folderLabel, localAccounts, mailAccounts, mainFolders, otherFolders } from "../folders";
 import { useApp, type MailLocation } from "../state/AppContext";
 
@@ -15,11 +16,26 @@ interface FolderButtonProps {
   /** What the number means, read aloud; "{count} ongelezen" unless said otherwise. */
   countLabel?: (count: number) => string;
   className?: string;
+  icon?: IconName;
+}
+
+const ROLE_ICONS: Record<string, IconName> = {
+  inbox: "inbox",
+  sent: "sent",
+  trash: "trash",
+  drafts: "drafts",
+  junk: "junk",
+  archive: "archive",
+  outbox: "outbox",
+};
+
+function folderIcon(f: Folder): IconName {
+  return (f.role && ROLE_ICONS[f.role]) || "folder";
 }
 
 const unreadLabel = (count: number) => t("folder.unreadCount", { count });
 
-function FolderButton({ label, unread, isCurrent, onSelect, countLabel = unreadLabel, className }: FolderButtonProps) {
+function FolderButton({ label, unread, isCurrent, onSelect, countLabel = unreadLabel, className, icon }: FolderButtonProps) {
   return (
     <li className={className}>
       <button
@@ -28,6 +44,7 @@ function FolderButton({ label, unread, isCurrent, onSelect, countLabel = unreadL
         aria-current={isCurrent ? "true" : undefined}
         onClick={onSelect}
       >
+        {icon && <Icon name={icon} />}
         <span className="folder-name">{label}</span>
         {unread > 0 && (
           <>
@@ -74,6 +91,7 @@ function FolderGroup({ title, folders, more = [], domains = [] }: FolderGroupPro
       label={folderLabel(f)}
       unread={f.role === "trash" || f.role === "junk" ? 0 : f.unread}
       isCurrent={isAt(location, f.id)}
+      icon={folderIcon(f)}
       onSelect={() => {
         setLocation({ kind: "folder", folderId: f.id });
         go({ kind: "mail" });
@@ -99,6 +117,7 @@ function FolderGroup({ title, folders, more = [], domains = [] }: FolderGroupPro
                     go({ kind: "mail" });
                   }}
                   className="domain-inbox"
+                  icon="inbox"
                 />
               ))}
           </Fragment>
@@ -171,6 +190,7 @@ export function FolderPane() {
         <ul>
           <FolderButton
             label={t("folder.allInboxes")}
+            icon="all"
             unread={allInboxesUnread(accounts, folders)}
             isCurrent={isAt(location, ALL_INBOXES_ID)}
             onSelect={() => select({ kind: "folder", folderId: ALL_INBOXES_ID })}
@@ -190,6 +210,7 @@ export function FolderPane() {
         <ul>
           <FolderButton
             label={t("folder.outbox")}
+            icon="outbox"
             unread={outbox.length}
             countLabel={(count) => t("folder.waitingCount", { count })}
             isCurrent={location.kind === "outbox"}
@@ -211,7 +232,8 @@ export function FolderPane() {
                     aria-current={isCurrent ? "true" : undefined}
                     onClick={() => select({ kind: "tag", tagId: tag.id })}
                   >
-                    <TagChip tag={tag} />
+                    <span className="tag-dot" aria-hidden="true" style={{ background: tagColor(tag.color).background }} />
+                    <span className="folder-name">{tag.name}</span>
                   </button>
                 </li>
               );
@@ -225,12 +247,14 @@ export function FolderPane() {
       <ul className="more-links">
         <li>
           <button type="button" className="folder-button" onClick={() => go({ kind: "import" })}>
-            {t("nav.import")}
+            <Icon name="import" />
+            <span className="folder-name">{t("nav.import")}</span>
           </button>
         </li>
         <li>
           <button type="button" className="folder-button" onClick={() => go({ kind: "phone" })}>
-            {t("nav.phone")}
+            <Icon name="phone" />
+            <span className="folder-name">{t("nav.phone")}</span>
           </button>
         </li>
       </ul>

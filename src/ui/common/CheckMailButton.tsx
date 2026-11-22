@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { t } from "../../i18n";
 import { useApp } from "../state/AppContext";
+import { Icon } from "./Icon";
 
 /** How long "De mail is opgehaald." stays next to the button. */
 export const CHECKED_NOTE_MS = 4000;
@@ -49,7 +50,8 @@ export function CheckMailButton() {
   const isWorking = phase === "asked" || phase === "busy";
   return (
     <>
-      <button type="button" disabled={isWorking} onClick={() => void check()}>
+      <button type="button" className={isWorking ? "working" : undefined} disabled={isWorking} onClick={() => void check()}>
+        <Icon name="refresh" />
         {isWorking ? t("nav.checkingMail") : t("nav.checkMail")}
       </button>
       <span className="check-note" role="status">

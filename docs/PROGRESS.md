@@ -52,6 +52,15 @@ Claude Code updates this file at the end of every session.
   between. Still to check: a first fetch of a real mailbox. Idea, not built: fetch the newest
   headers of a very large Postvak IN first, so it shows sooner (the 10,000 took about a minute
   before anything showed).
+  Martijn also called the look ugly and hard to use. A proposal (icons next to the words, soft
+  filled buttons, a list with a round badge and the first words, a calmer row of buttons above
+  the message) was shown to him as screenshots and approved the same day: decision 34, built into
+  `base.css`, `layout.css`, `mail.css`, `Icon.tsx` and `Avatar.tsx`. Walked in the real window on
+  22 November 2026 (the dev build, with GreenMail test mail): the first-run screens, mail, an open
+  message, Write, Instellingen, Contactpersonen, Oude mail ophalen, Help, text size 32 and the
+  small window the app starts in; nothing looked broken. Not yet looked at: a Windows contrast
+  theme in the real window (Martijn skipped it on 22 November) and the phone layout on the
+  emulator.
 - **Next for Claude Code:** nothing can move without Martijn now: every open exit criterion needs a
   real mailbox, a family PC or phone, or GitHub secrets. Every criterion that can be proven on this
   PC, GreenMail and the emulator is ticked in `docs/phases/` with its test and date, and

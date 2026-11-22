@@ -115,8 +115,8 @@ describe("message buttons", () => {
   it("names what Belangrijk will do", async () => {
     const user = await renderApp();
     await user.click(await screen.findByRole("button", { name: /Koffie donderdag\?/ }));
-    await user.click(await screen.findByRole("button", { name: "☆ Belangrijk maken" }));
-    expect(await screen.findByRole("button", { name: "★ Niet meer belangrijk" })).toBeTruthy();
+    await user.click(await screen.findByRole("button", { name: "Belangrijk maken" }));
+    expect(await screen.findByRole("button", { name: "Niet meer belangrijk" })).toBeTruthy();
   });
 
   it("takes the attachments along with Doorsturen", async () => {

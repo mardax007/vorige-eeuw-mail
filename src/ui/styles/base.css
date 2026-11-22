@@ -1,6 +1,7 @@
 /* Base: one system font, text 18px or larger, text contrast of at least 7:1, targets of 44px.
-   The look (decided 18 November 2026): warm paper from the icon's envelope, its navy as the one
-   accent, flat areas instead of dark lines, and the open mail as a white sheet on the desk. */
+   The look (decision 27, 18 November 2026, made lighter 20 November 2026): a cool light desk,
+   the icon's navy as the one accent, soft filled buttons with an icon next to every word, and
+   the open mail as a white sheet on the desk. */
 
 :root {
   --text-size: 18px; /* AppProvider sets it from settings.textSize (18-32) */
@@ -11,17 +12,19 @@
   --size-title: calc(1em + 9px); /* 27px at 18, 41px at 32 */
   --size-heading: calc(1em + 4px); /* 22px at 18 */
 
-  --canvas: #f6f2ea;         /* --ink on it: 15.2:1 */
+  --canvas: #f3f5f8;         /* --ink on it: 15.5:1 */
   --surface: #ffffff;        /* --ink on it: 16.9:1 */
-  --surface-sunken: #f1ece2; /* --ink on it: 14.4:1 */
-  --hover: #efe9de;          /* --ink on it: 13.7:1 */
+  --surface-sunken: #eef1f5; /* --ink on it: 14.9:1 */
+  --hover: #e8edf3;          /* --ink on it: 14.4:1 */
   --ink: #1a1d21;
-  --ink-soft: #454b52;       /* 7.3:1 or more on every surface above */
-  --line-strong: #77705f;    /* edges of controls: 4.1:1 or more */
-  --line-quiet: #e2dacb;     /* decoration only, never a control's only edge */
+  --ink-soft: #454b52;       /* 7.5:1 or more on every surface above and on --button */
+  --line-strong: #6b7280;    /* edges of fields and dashed (unavailable) buttons: 4.1:1 or more */
+  --line-quiet: #e1e5eb;     /* decoration only, never a control's only edge */
   --accent: #1f4e79;         /* the icon's navy; white on it 8.7:1, on white 8.7:1 */
   --accent-hover: #163a5b;
-  --accent-soft: #e4edf6;    /* --ink on it: 14.3:1 */
+  --accent-soft: #e5eef8;    /* --ink on it: 14.4:1 */
+  --button: #e9eef4;         /* a soft button: --ink on it 14.5:1 */
+  --button-hover: #dce4ee;   /* --ink on it: 13.2:1 */
   --on-accent: #ffffff;
   --danger: #9a1b1b;         /* white on it: 8.3:1 */
   --danger-soft: #fbeceb;
@@ -40,7 +43,7 @@
   --space-8: 32px;
   --gap: var(--space-3);
   --radius-sm: 6px;
-  --radius: 8px;
+  --radius: 10px;
   --radius-lg: 12px;
   --shadow-float: 0 10px 32px rgb(26 29 33 / 22%);
   --ease: 120ms ease-out;
@@ -117,16 +120,48 @@ progress {
   accent-color: var(--accent);
 }
 
+/* A button is a soft filled shape with its word (and often an icon) on it. The 2px edge stays
+   transparent so a "you are here" or contrast-theme edge does not move the text. */
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
   min-height: var(--target);
   min-width: var(--target);
   padding: 0.35em 1em;
-  border: 2px solid var(--line-strong);
+  border: 2px solid transparent;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--button);
   color: var(--ink);
   font-weight: 600;
   cursor: pointer;
+}
+
+button .icon {
+  flex-shrink: 0;
+}
+
+/* Contactpersonen, Instellingen, Help: the word and icon only, the fill comes on hover. */
+button.quiet {
+  background: transparent;
+}
+
+/* "Mail ophalen" while it works: the arrow turns. */
+button.working .icon {
+  animation: turn 1.2s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.working .icon {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -142,8 +177,7 @@ button {
 /* Only where there is a mouse: on a touch screen a tapped button would keep its hover look. */
 @media (hover: hover) {
   button:hover {
-    background: var(--hover);
-    border-color: var(--ink-soft);
+    background: var(--button-hover);
   }
 
   button.primary:hover {
@@ -171,6 +205,7 @@ button.danger {
 
 /* Starts something that cannot be undone; the filled red is kept for the "Ja, ..." in the dialog. */
 button.danger-outline {
+  background: var(--surface);
   border-color: var(--danger);
   color: var(--danger);
 }
@@ -181,7 +216,7 @@ button:disabled:hover {
   cursor: default;
   border-style: dashed;
   border-color: var(--line-strong);
-  background: var(--surface-sunken);
+  background: transparent;
   color: var(--ink-soft);
 }
 
@@ -268,6 +303,7 @@ button[aria-current="page"]:hover {
 
 .list-button {
   width: 100%;
+  justify-content: flex-start;
   text-align: left;
   font-weight: 400;
   border-color: transparent;
@@ -299,6 +335,11 @@ button[aria-current="page"]:hover {
 
   .folder-count {
     border: 1px solid CanvasText;
+  }
+
+  /* Fills disappear in a contrast theme: buttons get their frame back. */
+  button {
+    border-color: ButtonText;
   }
 }
 

@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { ALL_INBOXES_ID } from "../../api/commands";
 import type { Folder, SearchHit, SearchScope } from "../../api/types";
 import { t, type MessageKey } from "../../i18n";
+import { Icon } from "../common/Icon";
 import type { MailLocation } from "../state/AppContext";
 
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -95,16 +96,17 @@ interface SearchBarProps {
 export function SearchBar({ query, choice, choices, onQuery, onChoice }: SearchBarProps) {
   return (
     <div className="search-bar" role="search">
-      <label htmlFor="search-box" className="search-label">
-        {t("search.label")}
+      <label htmlFor="search-box" className="search-field">
+        <Icon name="search" />
+        <span className="search-label">{t("search.label")}</span>
+        <input
+          id="search-box"
+          type="search"
+          value={query}
+          placeholder={t("search.placeholder")}
+          onChange={(e) => onQuery(e.target.value)}
+        />
       </label>
-      <input
-        id="search-box"
-        type="search"
-        value={query}
-        placeholder={t("search.placeholder")}
-        onChange={(e) => onQuery(e.target.value)}
-      />
       {query !== "" && (
         <button type="button" onClick={() => onQuery("")}>
           {t("search.clear")}

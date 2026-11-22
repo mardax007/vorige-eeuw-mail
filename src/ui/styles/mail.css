@@ -6,7 +6,7 @@
   font-size: 1em;
   font-weight: 600;
   color: var(--ink-soft);
-  margin: 20px 12px 4px;
+  margin: 22px 12px 6px;
   overflow-wrap: anywhere;
 }
 
@@ -20,12 +20,15 @@
   padding: 0;
 }
 
+/* A folder: its icon, its name, the unread count at the end. */
 .folder-button {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0.3em 0.8em;
   text-align: left;
   font-weight: 400;
   border-color: transparent;
@@ -33,16 +36,35 @@
   margin-bottom: 2px;
 }
 
+.folder-button .icon {
+  color: var(--ink-soft);
+}
+
+/* Where you are: lifted out as a white card with the navy bar, its icon in navy. */
 .folder-button.current,
 .folder-button.current:hover {
-  background: var(--accent-soft);
+  background: var(--surface);
   border-color: transparent;
-  box-shadow: inset 4px 0 0 var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent), 0 1px 3px rgb(26 29 33 / 10%);
   font-weight: 700;
 }
 
+.folder-button.current .icon {
+  color: var(--accent);
+}
+
 .folder-name {
+  flex: 1;
   overflow-wrap: anywhere;
+}
+
+/* A label in the folder list: its colour as a round dot before its name. */
+.tag-dot {
+  flex-shrink: 0;
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0 0.12em;
+  border-radius: 50%;
 }
 
 /* The number of unread messages, as a pill. */
@@ -68,8 +90,11 @@
 .more-button {
   width: 100%;
   display: flex;
+  justify-content: flex-start;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0.3em 0.8em;
   text-align: left;
   font-weight: 400;
   color: var(--ink-soft);
@@ -79,7 +104,7 @@
 
 .more-arrow {
   display: inline-block;
-  width: 1em;
+  width: 1.15em;
   font-size: 0.75em;
   line-height: 1;
   text-align: center;
@@ -104,25 +129,71 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: 12px;
+  padding: 10px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--line-quiet);
 }
 
+/* One rounded field: magnifier, the word "Zoeken", then the box. Clicking anywhere in it types. */
+.search-field {
+  flex: 1;
+  min-width: 12em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--target);
+  padding: 0 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: text;
+}
+
+/* The box itself has no frame, so the whole field shows the focus ring. */
+.search-field:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .search-label {
   font-weight: 600;
+  color: var(--ink);
 }
 
-.search-bar input[type="search"] {
+.search-field input[type="search"] {
   flex: 1;
-  min-width: 10em;
+  min-width: 6em;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
 }
 
+/* Where to look: one joined switch; the chosen part is a white raised piece in navy. */
 .scope-choice {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.scope-button {
+  padding-inline: 1em;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.scope-button.current,
+.scope-button.current:hover {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgb(26 29 33 / 18%);
+  color: var(--accent);
 }
 
 /* Message list */
@@ -133,14 +204,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 14px 18px 10px;
   background: var(--surface);
   border-bottom: 1px solid var(--line-quiet);
 }
 
 .list-header h2 {
   margin: 0;
-  font-size: var(--size-heading);
+  font-size: var(--size-title);
 }
 
 .list-note {
@@ -215,20 +286,30 @@
   padding: 0;
 }
 
+/* A message: the sender's round badge, then name and time, subject, the first words. */
 .message-row {
   position: relative;
   width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 14px;
   text-align: left;
   font-weight: 400;
   border: none;
   border-bottom: 1px solid var(--line-quiet);
   border-radius: 0;
   background: var(--surface);
-  padding: 12px 16px 12px 1.6em;
+  padding: 12px 18px 12px 22px;
   min-height: 56px;
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .message-row.unread .row-sender,
@@ -240,8 +321,8 @@
 .message-row.unread::before {
   content: "";
   position: absolute;
-  left: 0.6em;
-  top: 1.15em;
+  left: 7px;
+  top: 28px;
   width: 0.5em;
   height: 0.5em;
   border-radius: 50%;
@@ -276,13 +357,47 @@
   gap: 8px;
 }
 
+/* Name and real address on one line; what does not fit ends in "…". */
 .row-sender {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .message-row .row-address {
-  display: block;
   font-weight: 400;
+  font-size: 0.85em;
+}
+
+.row-subject,
+.row-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-preview {
+  color: var(--ink-soft);
+}
+
+.message-row.unread .row-date {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* The sender's initials on a soft colour (Avatar.tsx). Decoration: the name is always next to it. */
+.avatar {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 2.4em;
+  height: 2.4em;
+  margin-top: 2px;
+  border-radius: 50%;
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .row-date {
@@ -296,6 +411,12 @@
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  margin-top: 4px;
+  font-size: 0.9em;
+}
+
+.row-extras:empty {
+  display: none;
 }
 
 .row-important {
@@ -331,12 +452,55 @@
 
 /* Open message */
 
+/* Above the open message: Beantwoorden in navy, the rest as white buttons, wrapping as one row. */
 .action-row {
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+/* The groups only keep the buttons in order in the code; on screen they wrap as one row. */
+.action-group {
+  display: contents;
+}
+
+.action-row button {
+  padding: 0.3em 0.85em;
+}
+
+.action-row button:not(.primary) {
+  background: var(--surface);
+  border-color: var(--line-quiet);
+}
+
+@media (hover: hover) {
+  .action-row button:not(.primary):hover {
+    background: var(--hover);
+    border-color: var(--line-quiet);
+  }
+}
+
+/* Belangrijk: the star fills in amber when the message is marked. */
+.action-row button[aria-pressed="true"] .icon {
+  color: #8a5a00;
 }
 
 .message-header h2 {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  font-size: var(--size-title);
+}
+
+.message-from {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.message-from .avatar {
+  font-size: 1.05em;
+}
+
+.message-from dl {
+  flex: 1;
 }
 
 .message-header dl {
@@ -442,6 +606,7 @@
   background: var(--surface);
   border: 1px solid var(--line-quiet);
   border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgb(26 29 33 / 8%), 0 6px 20px rgb(26 29 33 / 5%);
   overflow: hidden;
 }
 

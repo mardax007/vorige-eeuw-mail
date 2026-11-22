@@ -21,16 +21,35 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap);
-  padding: 8px 16px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--line-quiet);
   background: var(--surface);
+  box-shadow: 0 1px 2px rgb(26 29 33 / 5%);
 }
 
 .app-name {
-  margin: 0 12px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 20px 0 0;
   font-family: var(--font-display);
   font-size: 1.15em;
   font-weight: 700;
+}
+
+/* The envelope tray in the icon's navy, as a small app mark. */
+.app-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.top-bar button.primary {
+  padding-inline: 1.2em;
 }
 
 .top-right {
@@ -78,10 +97,10 @@
 }
 
 .folder-pane {
-  width: 14em;
+  width: 16em;
   flex-shrink: 0;
   overflow-y: auto;
-  padding: 12px 8px;
+  padding: 14px 10px;
   background: var(--canvas);
 }
 
@@ -91,7 +110,6 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border-left: 1px solid var(--line-quiet);
 }
 
 .mail-columns {
@@ -101,8 +119,8 @@
 }
 
 .message-list {
-  width: 42%;
-  min-width: 16em;
+  width: 38%;
+  min-width: 21em;
   overflow-y: auto;
   background: var(--surface);
   border-right: 1px solid var(--line-quiet);
@@ -114,7 +132,7 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 16px 24px;
+  padding: 18px 28px;
   background: var(--canvas);
 }
 
@@ -299,7 +317,7 @@
   align-items: stretch;
 }
 
-.mail-view.phone .action-row > button {
+.mail-view.phone .action-row button {
   min-width: 0;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { t } from "./i18n";
+import { Icon } from "./ui/common/Icon";
 import { BackToMail } from "./ui/common/BackToMail";
 import { CheckMailButton } from "./ui/common/CheckMailButton";
 import { ErrorBox } from "./ui/common/ErrorBox";
@@ -28,21 +29,30 @@ function TopBar() {
 
   return (
     <header className="top-bar no-print">
-      <h1 className="app-name">{t("app.name")}</h1>
+      <h1 className="app-name">
+        <span className="app-mark" aria-hidden="true">
+          <Icon name="inbox" />
+        </span>
+        {t("app.name")}
+      </h1>
       <div className="button-row">
         <button type="button" className={newMailClass} onClick={() => compose(newDraft())}>
+          <Icon name="newMail" />
           {t("nav.newMail")}
         </button>
         <CheckMailButton />
       </div>
       <div className="button-row top-right">
-        <button type="button" aria-current={isAt("contacts") ? "page" : undefined} onClick={() => go({ kind: "contacts" })}>
+        <button type="button" className="quiet" aria-current={isAt("contacts") ? "page" : undefined} onClick={() => go({ kind: "contacts" })}>
+          <Icon name="contacts" />
           {t("nav.contacts")}
         </button>
-        <button type="button" aria-current={isAt("settings") ? "page" : undefined} onClick={() => go({ kind: "settings" })}>
+        <button type="button" className="quiet" aria-current={isAt("settings") ? "page" : undefined} onClick={() => go({ kind: "settings" })}>
+          <Icon name="settings" />
           {t("nav.settings")}
         </button>
-        <button type="button" aria-current={isAt("help") ? "page" : undefined} onClick={() => go({ kind: "help" })}>
+        <button type="button" className="quiet" aria-current={isAt("help") ? "page" : undefined} onClick={() => go({ kind: "help" })}>
+          <Icon name="help" />
           {t("nav.help")}
         </button>
       </div>

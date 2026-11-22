@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MessageSummary, Tag } from "../../api/types";
 import { t } from "../../i18n";
+import { Avatar } from "../common/Avatar";
 import { TagChip } from "../common/TagChip";
 import { displayName, shortDate } from "../format";
 
@@ -30,22 +31,26 @@ function MessageRow({ item, tags, isSelected, onOpen }: MessageRowProps) {
         aria-current={isSelected ? "true" : undefined}
         onClick={() => onOpen(m)}
       >
-        <span className="row-top">
-          <span className="row-sender">
-            {m.unread && <span className="sr-only">{t("list.unread")}: </span>}
-            {displayName(m.from)}
+        <Avatar name={displayName(m.from)} email={m.from.email} />
+        <span className="row-text">
+          <span className="row-top">
+            <span className="row-sender">
+              {m.unread && <span className="sr-only">{t("list.unread")}: </span>}
+              {displayName(m.from)}
+              <span className="row-address"> &lt;{m.from.email}&gt;</span>
+            </span>
+            <span className="row-date">{shortDate(m.date)}</span>
           </span>
-          <span className="row-date">{shortDate(m.date)}</span>
-        </span>
-        <span className="row-address"> &lt;{m.from.email}&gt;</span>
-        <span className="row-subject">{m.subject || t("list.noSubject")}</span>
-        <span className="row-extras">
-          {m.important && <span className="row-important">★ {t("list.important")}</span>}
-          {m.hasAttachments && <span className="row-attachment">{t("list.attachment")}</span>}
-          {rowTags.map((tag) => (
-            <TagChip key={tag.id} tag={tag} />
-          ))}
-          {item.where && <span className="row-where">{item.where}</span>}
+          <span className="row-subject">{m.subject || t("list.noSubject")}</span>
+          {m.preview && <span className="row-preview">{m.preview}</span>}
+          <span className="row-extras">
+            {m.important && <span className="row-important">★ {t("list.important")}</span>}
+            {m.hasAttachments && <span className="row-attachment">{t("list.attachment")}</span>}
+            {rowTags.map((tag) => (
+              <TagChip key={tag.id} tag={tag} />
+            ))}
+            {item.where && <span className="row-where">{item.where}</span>}
+          </span>
         </span>
       </button>
     </li>

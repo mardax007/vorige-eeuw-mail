@@ -128,6 +128,7 @@ legend {
 
 .suggestions button {
   width: 100%;
+  justify-content: flex-start;
   text-align: left;
   font-weight: 400;
   border: none;
