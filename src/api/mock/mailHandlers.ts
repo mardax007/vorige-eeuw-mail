@@ -119,7 +119,12 @@ export function createMailHandlers(store: MockStore): Pick<CommandHandlers, Mail
         .filter((f) => accountId === null || f.accountId === accountId)
         .map((f): Folder => {
           const inFolder = s.messages.filter((m) => m.folderId === f.id);
-          return { ...f, total: inFolder.length, unread: inFolder.filter((m) => m.unread).length };
+          return {
+            ...f,
+            synced: f.synced ?? true,
+            total: inFolder.length,
+            unread: inFolder.filter((m) => m.unread).length,
+          };
         });
     },
     list_messages: ({ folderId, offset, limit }) => {

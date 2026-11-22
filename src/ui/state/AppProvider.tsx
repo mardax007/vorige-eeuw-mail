@@ -111,6 +111,14 @@ export function AppProvider({ children }: AppProviderProps) {
     };
   }, [showError]);
 
+  // A mailbox fetched for the first time has no folders yet at start, so the start place fell back
+  // to "Alle postvakken". Once its Postvak IN is known, go there, unless the user picked a place.
+  useEffect(() => {
+    if (locationPick > 0 || location.kind !== "folder" || location.folderId !== ALL_INBOXES_ID) return;
+    const best = firstInbox(accounts, folders);
+    if (best.kind === "folder" && best.folderId !== ALL_INBOXES_ID) setLocationState(best);
+  }, [accounts, folders, location, locationPick]);
+
   useEffect(() => {
     document.documentElement.style.setProperty("--text-size", `${settings.textSize}px`);
   }, [settings.textSize]);

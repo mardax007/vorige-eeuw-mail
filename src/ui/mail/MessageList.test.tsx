@@ -65,3 +65,31 @@ describe("endless list", () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a first fetch", () => {
+  const base = {
+    title: "Postvak IN",
+    tags: [],
+    selectedId: null,
+    isLoading: false,
+    emptyText: "Er staan geen berichten in deze map.",
+    onOpen: () => {},
+  };
+
+  it("says the mail is coming instead of that the folder is empty", () => {
+    render(<MessageList {...base} items={[]} fetching={["Ria Jansen"]} />);
+    expect(screen.getByText("Uw mail wordt opgehaald")).toBeTruthy();
+    expect(screen.getByText("Bezig met: Ria Jansen")).toBeTruthy();
+    expect(screen.queryByText("Er staan geen berichten in deze map.")).toBeNull();
+  });
+
+  it("does not flash a loading line for a list that loads at once", () => {
+    vi.useFakeTimers();
+    try {
+      render(<MessageList {...base} items={[]} isLoading />);
+      expect(screen.queryByText("Berichten worden geladen…")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

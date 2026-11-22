@@ -32,17 +32,47 @@ impl SyncReport {
     }
 }
 
+/// What a sync has finished so far, told while it runs so the screens need not wait for the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Progress {
+    /// The folder list is stored and a shown folder came or went.
+    FolderList,
+    /// One folder is up to date and its messages changed (or it was fetched for the first time).
+    Folder(i64),
+}
+
 /// Sync the folder list, then every folder. `first_run` marks existing mail as not new.
 pub async fn sync_account(store: &Store, imap: &mut Imap, account_id: &str, first_run: bool) -> Result<SyncReport> {
+    sync_account_with_progress(store, imap, account_id, first_run, &|_| {}).await
+}
+
+/// As `sync_account`, telling `progress` after the folder list and after each folder. On a first
+/// fetch Postvak IN then shows as soon as it is in, not after every other folder too.
+pub async fn sync_account_with_progress(
+    store: &Store,
+    imap: &mut Imap,
+    account_id: &str,
+    first_run: bool,
+    progress: &(dyn Fn(Progress) + Send + Sync),
+) -> Result<SyncReport> {
     ops::apply_pending(store, imap, account_id).await?;
     store.set_capabilities(account_id, &imap.capabilities())?;
     let folder_list_changed = sync_folders(store, imap, account_id).await?;
+    if folder_list_changed {
+        progress(Progress::FolderList);
+    }
     let mut report = SyncReport { folder_list_changed, ..SyncReport::default() };
     let mut infos = store.folder_infos(account_id)?;
     // Postvak IN first: that is where people look.
     infos.sort_by_key(|f| if f.role == Some(FolderRole::Inbox) { 0 } else { 1 });
     for f in infos {
+        let never_fetched = f.sync.uidvalidity.is_none();
         let r = sync_folder(store, imap, &f, first_run).await?;
+        // A folder fetched for the first time counts as changed even when it is empty: the screens
+        // stop saying "being fetched" for it.
+        if never_fetched || r.changed_folders.contains(&f.id) {
+            progress(Progress::Folder(f.id));
+        }
         report.merge(r);
     }
     update_quota(store, imap, account_id).await?;

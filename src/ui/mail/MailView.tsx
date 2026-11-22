@@ -14,6 +14,7 @@ import { OutboxView } from "./OutboxView";
 import { ReadingPane } from "./ReadingPane";
 import { availableChoices, scopeFor, SearchBar, useSearch, type ScopeChoice } from "./SearchBar";
 import { useMailKeys } from "./useMailKeys";
+import { stillFetching } from "./firstFetch";
 import { useMessages } from "./useMessages";
 import { useScreenSize } from "./useNarrow";
 
@@ -69,6 +70,8 @@ export function MailView() {
   }, [locationKey, locationPick]);
 
   const list = useMessages(location, mailVersion, showError);
+  // A search looks in what is already here; only the plain list waits for a first fetch.
+  const fetching = stillFetching(location, folders, accounts).map((a) => a.displayName);
   const search = useSearch(query, scopeFor(choice, location, folder), showError);
   useMailKeys(openMessageId);
 
@@ -170,6 +173,7 @@ export function MailView() {
         onLoadMore={list.loadMore}
         onOpen={open}
         actions={actions}
+        fetching={isSearching ? [] : fetching}
       />
     );
 

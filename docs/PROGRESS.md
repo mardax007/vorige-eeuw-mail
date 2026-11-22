@@ -38,6 +38,20 @@ Claude Code updates this file at the end of every session.
   and a richer Write screen (decision 33: BCC, Dutch spellcheck, formatting, photos in the text).
   Not yet checked on a real iCloud mailbox, in Outlook or Gmail as receiver, or for the spellcheck
   language on a Dutch family PC (new exit criteria in `docs/phases/5-android.md`).
+  On 20 November 2026 Martijn saw an empty Postvak IN on his own mailbox that filled a few
+  seconds later. Cause: on a first fetch the core told the screens nothing until every folder was
+  in, so the start screen fell back to "Alle postvakken" with "Er staan geen berichten in deze
+  map". Fixed: each folder is reported as soon as it is in, Postvak IN first; folders carry
+  `synced`; a place that never came from the server shows "Uw mail wordt opgehaald" instead of
+  "empty"; the start place moves to Postvak IN once known; the loading line waits 400 ms.
+  Checked on this PC on 22 November 2026: the Rust tests (the Windows-only ones included), clippy,
+  the GreenMail suite and the screen tests pass. In the real window (a dev build with its own
+  data folder, against GreenMail) the first fetch of a Postvak IN with 10,000 messages showed
+  "Uw mail wordt opgehaald" for about a minute, on Postvak IN, and then the mail, without a jump
+  to another place; a mailbox of 600 showed its mail within a second, with no "empty" line in
+  between. Still to check: a first fetch of a real mailbox. Idea, not built: fetch the newest
+  headers of a very large Postvak IN first, so it shows sooner (the 10,000 took about a minute
+  before anything showed).
 - **Next for Claude Code:** nothing can move without Martijn now: every open exit criterion needs a
   real mailbox, a family PC or phone, or GitHub secrets. Every criterion that can be proven on this
   PC, GreenMail and the emulator is ticked in `docs/phases/` with its test and date, and

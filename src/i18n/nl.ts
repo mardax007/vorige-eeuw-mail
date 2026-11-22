@@ -60,6 +60,10 @@ export const nl = {
   // Message list
   "list.empty": "Er staan geen berichten in deze map.",
   "list.emptySyncing": "De mail wordt opgehaald. Dit kan even duren.",
+  "list.firstFetch.title": "Uw mail wordt opgehaald",
+  "list.firstFetch.text": "De eerste keer duurt dit even, soms een paar minuten. U hoeft niets te doen: uw berichten verschijnen hier vanzelf.",
+  "list.firstFetch.which": "Bezig met: {accounts}",
+  "list.stillFetching": "De mail van {accounts} wordt nog opgehaald.",
   "list.emptyTag": "Nog geen berichten met dit label. Open een bericht en kies Label om het toe te voegen.",
   "list.loading": "Berichten worden geladen…",
   "list.more": "Meer berichten laden",

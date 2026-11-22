@@ -138,6 +138,9 @@ pub struct Folder {
     pub unread: u32,
     pub total: u32,
     pub path: Vec<String>,
+    /// False until the folder's messages were fetched from the server once; always true for
+    /// imported (local) mail. The screens say "being fetched" instead of "empty" while false.
+    pub synced: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

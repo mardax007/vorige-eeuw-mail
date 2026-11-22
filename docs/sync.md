@@ -39,6 +39,10 @@ in version 1.
 
 - First sync: headers and structure only. Bodies on demand when a message is opened, and in the
   background, newest first, until every body is here (decision 7: everything).
+- The screens hear about each folder as soon as it is in (Postvak IN first), not only after the
+  whole mailbox. A folder that never came from the server has `synced: false`; while so, the list
+  says "Uw mail wordt opgehaald" instead of "Er staan geen berichten in deze map" (20 November 2026,
+  after Martijn saw an empty Postvak IN that filled a few seconds later).
 - Gmail: skip `[Gmail]/All Mail` as a folder (it repeats every message). Use `X-GM-MSGID` to know
   that two folders hold the same message.
 

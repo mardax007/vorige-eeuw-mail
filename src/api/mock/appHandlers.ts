@@ -72,8 +72,11 @@ function standardFolders(accountId: string): MockFolder[] {
     ["Trash", "trash"],
     ["Drafts", "drafts"],
   ] as const;
-  return roles.map(([name, role]) => ({ id: `${accountId}-${role}`, accountId, name, role, path: [name] }));
+  return roles.map(([name, role]) => ({ id: `${accountId}-${role}`, accountId, name, role, path: [name], synced: false }));
 }
+
+/** How long the mock takes for the first fetch of a new mailbox, like a real server would. */
+export const FIRST_FETCH_MS = 4000;
 
 function createAccount(store: MockStore, displayName: string, email: string, signIn: SignIn): Account {
   const account: Account = {
@@ -92,6 +95,16 @@ function createAccount(store: MockStore, displayName: string, email: string, sig
     accounts: [...s.accounts, account],
     folders: [...s.folders, ...standardFolders(account.id)],
   }));
+  // Like the core: the folders are known at once, their mail comes a little later.
+  store.events.emit("sync:state", { accountId: account.id, busy: true, error: null });
+  store.later(FIRST_FETCH_MS, () => {
+    store.set((s) => ({
+      ...s,
+      folders: s.folders.map((f) => (f.accountId === account.id ? { ...f, synced: true } : f)),
+    }));
+    store.events.emit("mail:changed", { accountId: account.id, folderId: null });
+    store.events.emit("sync:state", { accountId: account.id, busy: false, error: null });
+  });
   return account;
 }
 

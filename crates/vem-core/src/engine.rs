@@ -304,14 +304,14 @@ impl Engine {
 
     /// One pass: actions, folders, new mail, then a batch of bodies.
     async fn round(&self, id: &str, imap: &mut Imap, first_run: bool) -> Result<()> {
-        let report = sync::sync_account(&self.store, imap, id, first_run).await?;
-        for f in &report.changed_folders {
-            self.sink.mail_changed(id, Some(f.to_string()));
-        }
-        if report.folder_list_changed {
+        // Each folder is told as soon as it is in, so a first fetch shows Postvak IN while the
+        // other folders still come.
+        let report = sync::sync_account_with_progress(&self.store, imap, id, first_run, &|p| match p {
             // No folder id: the screens read the whole folder list again.
-            self.sink.mail_changed(id, None);
-        }
+            sync::Progress::FolderList => self.sink.mail_changed(id, None),
+            sync::Progress::Folder(f) => self.sink.mail_changed(id, Some(f.to_string())),
+        })
+        .await?;
         if !report.new_in_inbox.is_empty() {
             let msgs: Vec<MessageSummary> =
                 report.new_in_inbox.iter().filter_map(|m| self.store.message(*m).ok().map(|s| s.summary)).collect();

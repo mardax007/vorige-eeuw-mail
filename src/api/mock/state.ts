@@ -12,8 +12,8 @@ import type {
 } from "../types";
 import type { MockEvents } from "./events";
 
-/** Folder as the mock keeps it; unread and total are counted when listed. */
-export type MockFolder = Omit<Folder, "unread" | "total">;
+/** Folder as the mock keeps it; unread and total are counted when listed, synced is true unless set. */
+export type MockFolder = Omit<Folder, "unread" | "total" | "synced"> & { synced?: boolean };
 
 export interface UndoEntry {
   /** Messages as they were before the change. */

@@ -65,7 +65,8 @@ impl Store {
         let mut st = db.prepare(
             "SELECT f.id, f.account_id, f.name, f.delimiter, f.role,
                     COALESCE(SUM(CASE WHEN m.unread = 1 AND m.hidden = 0 THEN 1 ELSE 0 END), 0),
-                    COALESCE(SUM(CASE WHEN m.hidden = 0 THEN 1 ELSE 0 END), 0)
+                    COALESCE(SUM(CASE WHEN m.hidden = 0 THEN 1 ELSE 0 END), 0),
+                    f.uidvalidity IS NOT NULL OR a.kind = 'local'
              FROM folders f
              JOIN accounts a ON a.id = f.account_id
              LEFT JOIN messages m ON m.folder_id = f.id
@@ -95,6 +96,7 @@ impl Store {
                     unread: r.get::<_, i64>(5)? as u32,
                     total: r.get::<_, i64>(6)? as u32,
                     path,
+                    synced: r.get::<_, bool>(7)?,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -214,6 +216,7 @@ impl Store {
 mod tests {
     use crate::model::{AccountKind, FolderRole};
     use crate::store::NewMessage;
+    use crate::store::folders::FolderSync;
     use crate::store::testutil::store;
 
     #[test]
@@ -231,6 +234,19 @@ mod tests {
         assert_eq!(s.folder_by_role(&a.id, FolderRole::Inbox).unwrap(), Some(inbox));
         s.remove_folders_except(&a.id, &["INBOX".into()]).unwrap();
         assert!(s.folder(zz).is_err());
+    }
+
+    #[test]
+    fn a_folder_counts_as_synced_once_fetched_and_local_mail_always() {
+        let (_d, s) = store();
+        let a = s.add_account("J", "j@x.nl", AccountKind::Imap, None).unwrap();
+        let inbox = s.upsert_folder(&a.id, "INBOX", Some("/"), Some(FolderRole::Inbox), true).unwrap();
+        assert!(!s.folders(Some(&a.id)).unwrap()[0].synced, "not fetched yet");
+        s.set_folder_sync(inbox, &FolderSync { uidvalidity: Some(7), uidnext: Some(1), highest_modseq: None }).unwrap();
+        assert!(s.folders(Some(&a.id)).unwrap()[0].synced, "fetched once, even when empty");
+        let old = s.local_account("oud.pst").unwrap();
+        s.ensure_local_folder(&old.id, &["Postvak IN".into()], Some(FolderRole::Inbox)).unwrap();
+        assert!(s.folders(Some(&old.id)).unwrap()[0].synced, "imported mail is never fetched");
     }
 
     #[test]

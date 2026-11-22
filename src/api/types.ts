@@ -57,6 +57,11 @@ export interface Folder {
   total: number;
   /** Path parts for nesting ("Werk", "Facturen"). */
   path: string[];
+  /**
+   * False until the folder's messages came from the server once; always true for imported mail.
+   * While false the list says the mail is being fetched, not that the folder is empty.
+   */
+  synced: boolean;
 }
 
 export interface MessageSummary {

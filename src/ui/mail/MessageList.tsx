@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MessageSummary, Tag } from "../../api/types";
 import { t } from "../../i18n";
 import { TagChip } from "../common/TagChip";
@@ -70,6 +70,43 @@ interface MessageListProps {
   onLoadMore?: () => void;
   onOpen: (message: MessageSummary) => void;
   actions?: ReactNode;
+  /**
+   * Names of the mailboxes whose mail for this place has not come from the server once. With an
+   * empty list that means "being fetched", not "no mail" (the list would jump a moment later).
+   */
+  fetching?: readonly string[];
+}
+
+/** Loading from the PC's own index takes milliseconds: only say so when it really takes a while. */
+const LOADING_NOTE_AFTER_MS = 400;
+
+function useDelayed(on: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setShown(false);
+      return;
+    }
+    const timer = setTimeout(() => setShown(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && shown;
+}
+
+/** In place of an empty list while a mailbox comes in for the first time: what happens, and that it ends. */
+function FirstFetch({ names }: { names: readonly string[] }) {
+  return (
+    <div className="first-fetch" role="status">
+      <span className="first-fetch-dots" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <h3>{t("list.firstFetch.title")}</h3>
+      <p>{t("list.firstFetch.text")}</p>
+      {names.length > 0 && <p className="first-fetch-which">{t("list.firstFetch.which", { accounts: names.join(", ") })}</p>}
+    </div>
+  );
 }
 
 /** The middle column: one row per message, unread in bold. */
@@ -88,15 +125,20 @@ export function MessageList({
   onLoadMore,
   onOpen,
   actions,
+  fetching = [],
 }: MessageListProps) {
+  const isFetching = fetching.length > 0 && !loadError;
+  const showLoading = useDelayed(isLoading && items.length === 0 && !isFetching, LOADING_NOTE_AFTER_MS);
   return (
     <section className="message-list" aria-label={t("list.messages")}>
       <header className="list-header">
         <h2>{title}</h2>
         {actions && <div className="button-row">{actions}</div>}
       </header>
-      {isLoading && items.length === 0 && (
-        <p className="list-note" role="status">{loadingText ?? t("list.loading")}</p>
+      {showLoading && <p className="list-note" role="status">{loadingText ?? t("list.loading")}</p>}
+      {isFetching && items.length === 0 && <FirstFetch names={fetching} />}
+      {isFetching && items.length > 0 && (
+        <p className="list-fetching" role="status">{t("list.stillFetching", { accounts: fetching.join(", ") })}</p>
       )}
       {!isLoading && loadError && (
         <div className="list-note" role="status">
@@ -108,7 +150,7 @@ export function MessageList({
           )}
         </div>
       )}
-      {!isLoading && !loadError && items.length === 0 && <p className="list-note">{emptyText}</p>}
+      {!isLoading && !loadError && !isFetching && items.length === 0 && <p className="list-note">{emptyText}</p>}
       <ul className="rows">
         {items.map((item) => (
           <MessageRow
