@@ -125,14 +125,21 @@
 
 /* Search */
 
+/* The box on top; while searching, the line saying where it looks hangs right under it. */
 .search-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-quiet);
+}
+
+.search-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line-quiet);
 }
 
 /* One rounded field: magnifier, the word "Zoeken", then the box. Clicking anywhere in it types. */
@@ -173,27 +180,62 @@
   background: transparent;
 }
 
-/* Where to look: one joined switch; the chosen part is a white raised piece in navy. */
+/* The browser's own small cross has no word; "Wissen" next to the field empties it. */
+.search-field input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Where to look: "Zoeken in:" and round choices that name the real places, indented to line up
+   with the words inside the box above, so they read as a part of it. */
 .scope-choice {
   display: flex;
   flex-wrap: wrap;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
+  align-items: center;
+  gap: 2px 6px;
+  padding-inline: 8px;
 }
 
-.scope-button {
-  padding-inline: 1em;
-  border-radius: 999px;
-  background: transparent;
+.scope-label {
+  margin-right: 4px;
+  color: var(--ink-soft);
 }
 
-.scope-button.current,
-.scope-button.current:hover {
-  background: var(--surface);
-  border-color: transparent;
-  box-shadow: 0 1px 3px rgb(26 29 33 / 18%);
+.scope-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target);
+  padding: 0 12px 0 8px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.scope-option:hover {
+  background: var(--hover);
+}
+
+.scope-option.current {
+  background: var(--accent-soft);
   color: var(--accent);
+  font-weight: 600;
+}
+
+.scope-option input[type="radio"] {
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0;
+}
+
+.scope-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .scope-option.current {
+    border-color: Highlight;
+  }
 }
 
 /* Message list */

@@ -80,7 +80,9 @@ export const nl = {
   // Search
   "search.label": "Zoeken",
   "search.placeholder": "Typ een woord, naam of adres",
-  "search.where": "Waar zoeken?",
+  "search.where": "Zoeken in:",
+  "search.accountNamed": "Alle mappen van {account}",
+  "search.noneIn": "Niets gevonden voor “{query}” in {place}. Kies “Alle mail” om overal te zoeken.",
   "search.all": "Alle mail",
   "search.account": "Dit postvak",
   "search.folder": "Deze map",

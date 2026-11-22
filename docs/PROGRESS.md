@@ -61,6 +61,13 @@ Claude Code updates this file at the end of every session.
   small window the app starts in; nothing looked broken. Not yet looked at: a Windows contrast
   theme in the real window (Martijn skipped it on 22 November) and the phone layout on the
   emulator.
+  On 21 November 2026 Martijn said the three buttons next to the search box did not look like a
+  part of the search. Now a line under the box says where it looks, as soon as something is
+  typed: "Zoeken in:" with round choices that name the real places, narrow to wide ("Postvak IN",
+  "Alle mappen van" the mailbox, "Alle mail"); an empty result names the place and points to
+  "Alle mail" (`docs/screens.md`; this replaces the joined switch of decision 34). The search box
+  no longer shows the browser's own small cross (a button without a word, next to "Wissen") or a
+  spelling line under the search word; both showed in the real window on 22 November 2026.
 - **Next for Claude Code:** nothing can move without Martijn now: every open exit criterion needs a
   real mailbox, a family PC or phone, or GitHub secrets. Every criterion that can be proven on this
   PC, GreenMail and the emulator is ticked in `docs/phases/` with its test and date, and

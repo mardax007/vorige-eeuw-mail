@@ -12,7 +12,7 @@ import { FolderPane } from "./FolderPane";
 import { MessageList, type ListItem } from "./MessageList";
 import { OutboxView } from "./OutboxView";
 import { ReadingPane } from "./ReadingPane";
-import { availableChoices, scopeFor, SearchBar, useSearch, type ScopeChoice } from "./SearchBar";
+import { availableChoices, choiceLabel, scopeFor, SearchBar, useSearch, type ScopeChoice } from "./SearchBar";
 import { useMailKeys } from "./useMailKeys";
 import { stillFetching } from "./firstFetch";
 import { useMessages } from "./useMessages";
@@ -149,8 +149,15 @@ export function MailView() {
   useBackStep(isOverList, closeMessage, 1);
   useBackStep(isFolderScreen, () => setIsPickingFolder(false), 1);
 
+  const scopeNames = {
+    folder: location.kind === "folder" ? locationTitle(location, folder, undefined) : "",
+    account: folder ? accountName(folder.accountId) : "",
+  };
   let emptyText = t("list.empty");
-  if (isSearching) emptyText = search.isBusy ? t("search.busy") : t("search.none", { query: query.trim() });
+  if (isSearching && search.isBusy) emptyText = t("search.busy");
+  else if (isSearching && choice !== "all" && choices.length > 1)
+    emptyText = t("search.noneIn", { query: query.trim(), place: choiceLabel(choice, scopeNames) });
+  else if (isSearching) emptyText = t("search.none", { query: query.trim() });
   else if (location.kind === "tag") emptyText = t("list.emptyTag");
   else if (app.isSyncing) emptyText = t("list.emptySyncing");
 
@@ -193,7 +200,14 @@ export function MailView() {
           </button>
         )}
         {!isOverList && (
-          <SearchBar query={query} choice={choice} choices={choices} onQuery={setQuery} onChoice={setChoice} />
+          <SearchBar
+            query={query}
+            choice={choice}
+            choices={choices}
+            names={scopeNames}
+            onQuery={setQuery}
+            onChoice={setChoice}
+          />
         )}
         {!isOverList &&
           syncErrors.map(({ accountId, error }) => (

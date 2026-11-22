@@ -75,10 +75,28 @@ describe("main screen", () => {
 
   it("searches while typing, with mailbox and folder named", async () => {
     const user = await renderApp();
-    await user.click(screen.getByRole("button", { name: "Alle mail" }));
+    expect(screen.queryByRole("radiogroup", { name: "Zoeken in:" })).toBeNull();
     await user.type(screen.getByLabelText("Zoeken"), "texel");
+    const where = screen.getByRole("radiogroup", { name: "Zoeken in:" });
+    const choices = within(where).getAllByRole("radio");
+    expect(choices.map((c) => c.closest("label")?.textContent)).toEqual(["Alle postvakken", "Alle mail"]);
+    expect((choices[0] as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText(/Niets gevonden voor “texel” in Alle postvakken/)).toBeTruthy();
+    await user.click(within(where).getByRole("radio", { name: "Alle mail" }));
     const hit = await screen.findByRole("button", { name: /Uw reis naar Texel/ });
     expect(hit.textContent).toContain("Ria Jansen · Vakantie");
+  });
+
+  it("names the folder and the mailbox it searches in, narrow to wide", async () => {
+    const user = await renderApp();
+    const pane = within(screen.getByRole("navigation", { name: "Mappen" }));
+    await user.click(pane.getAllByRole("button", { name: /^Postvak IN/ })[0]);
+    await user.type(screen.getByLabelText("Zoeken"), "a");
+    const where = screen.getByRole("radiogroup", { name: "Zoeken in:" });
+    const labels = within(where).getAllByRole("radio").map((c) => c.closest("label")?.textContent);
+    expect(labels).toEqual(["Postvak IN", expect.stringMatching(/^Alle mappen van \S/), "Alle mail"]);
+    await user.click(screen.getByRole("button", { name: "Wissen" }));
+    expect(screen.queryByRole("radiogroup", { name: "Zoeken in:" })).toBeNull();
   });
 });
 

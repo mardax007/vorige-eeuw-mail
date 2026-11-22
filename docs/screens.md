@@ -103,10 +103,13 @@ recognise, and leave out what makes Outlook hard.
   plain text only. The subject and the text are spell-checked in Dutch.
 - Imported old mail shows as its own clearly named group (for example "Oude mail uit Outlook"), not
   mixed invisibly into Postvak IN.
-- Search is one box at the top ("Zoeken"). Next to it, a plain choice of where to look: "Alle mail"
-  (every account and the old mail), "Dit postvak", or "Deze map". It starts on the folder or mailbox
-  the user is looking at, with "Alle mail" one press away. Results appear while typing, newest first,
-  each with its mailbox and folder named.
+- Search is one box at the top ("Zoeken"). As soon as something is typed, a line right under the box
+  says where it looks: "Zoeken in:" with round choices that name the real places, narrow to wide:
+  the folder ("Postvak IN"), the mailbox ("Alle mappen van Solcon") and "Alle mail" (every account
+  and the old mail). It starts on the folder the user is looking at, with "Alle mail" one press
+  away; when nothing is found there, the empty list says so and points to "Alle mail" (Martijn,
+  21 November 2026: the three buttons next to the box did not look like part of the search).
+  Results appear while typing, newest first, each with its mailbox and folder named.
 
 **Tags and contacts**
 

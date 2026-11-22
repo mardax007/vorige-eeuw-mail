@@ -197,7 +197,9 @@ one by itself.
   first words of the message, so more messages fit. Above an open message Beantwoorden is the navy
   button and the rest are white buttons in one wrapping row. Search is one rounded field with a
   magnifier; where to look is one joined switch. Labels in the folder list are a coloured dot and
-  their name.
+  their name. Changed on 21 November 2026 (Martijn: the three buttons next to the box did not look
+  like a part of the search): the joined switch is gone; a line under the box, "Zoeken in:" with
+  round choices that name the real places, shows as soon as something is typed (`docs/screens.md`).
 
 ## Open
 
