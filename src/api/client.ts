@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
 import { toVemError } from "./errors";
 import type { CoreEvents, Draft, ImportKind, ImportSource, ImportTarget } from "./types";
-import type { Contact, SearchScope, ServerSettings, Settings, ShellTexts, SignIn } from "./types";
+import type { Contact, SearchScope, ServerSettings, Settings, ShellTexts, SignIn, Theme } from "./types";
 
 export type Unlisten = () => void;
 export type CoreEventName = keyof CoreEvents;
@@ -60,6 +60,20 @@ export async function onFilesDropped(handler: (paths: string[]) => void): Promis
     return listen<{ paths?: string[] }>(TAURI_DRAG_DROP, (event) => handler(event.payload.paths ?? []));
   }
   return (await mock()).events.on("files:dropped", ({ paths }) => handler(paths));
+}
+
+/**
+ * The window's own bar (Windows) in the same look as the screens; with "system" it follows
+ * Windows again. An extra: where the window cannot do it (the phone, a browser) nothing happens.
+ */
+export async function setWindowTheme(theme: Theme): Promise<void> {
+  if (!hasTauri()) return;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setTheme(theme === "system" ? null : theme);
+  } catch {
+    // Only the bar above the screens stays as Windows drew it; the screens themselves follow.
+  }
 }
 
 /** Every command, one function each. Components call these through this object. */

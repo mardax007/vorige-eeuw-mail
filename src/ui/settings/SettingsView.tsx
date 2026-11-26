@@ -1,5 +1,6 @@
 import { api } from "../../api/client";
-import { t } from "../../i18n";
+import type { Theme } from "../../api/types";
+import { t, type MessageKey } from "../../i18n";
 import { mailAccounts } from "../folders";
 import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, useApp } from "../state/AppContext";
 import { AccountSettings } from "./AccountSettings";
@@ -32,6 +33,14 @@ function Toggle({ id, label, isOn, onChange, describedBy }: ToggleProps) {
   );
 }
 
+/** The looks to choose from (decision 36), light first: it is what every install starts with. */
+const LOOK_CHOICES: readonly Theme[] = ["light", "dark", "system"];
+const LOOK_LABELS: Record<Theme, MessageKey> = {
+  light: "settings.lookLight",
+  dark: "settings.lookDark",
+  system: "settings.lookSystem",
+};
+
 /** "Instellingen": the few settings there are, on one page. */
 export function SettingsView() {
   const { settings, updateSettings, accounts, go, showError, appInfo } = useApp();
@@ -58,6 +67,21 @@ export function SettingsView() {
       <p className="text-preview" style={{ fontSize: `${size}px` }}>
         {t("settings.preview")}
       </p>
+
+      <fieldset className="choice-set">
+        <legend>{t("settings.look")}</legend>
+        {LOOK_CHOICES.map((choice) => (
+          <label key={choice} className="check-row">
+            <input
+              type="radio"
+              name="set-look"
+              checked={settings.theme === choice}
+              onChange={() => void updateSettings({ theme: choice })}
+            />
+            {choice === "system" && appInfo?.isPhone ? t("settings.lookSystemPhone") : t(LOOK_LABELS[choice])}
+          </label>
+        ))}
+      </fieldset>
 
       <Toggle
         id="set-notifications"

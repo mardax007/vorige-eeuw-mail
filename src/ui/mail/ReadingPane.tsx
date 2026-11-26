@@ -34,7 +34,7 @@ type Panel = "none" | "label" | "move";
 
 /** The open message: one row of labelled buttons, who sent it, and the body. */
 export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) {
-  const { tags, folders, settings, showError, compose, reload, appInfo } = useApp();
+  const { tags, folders, settings, look, showError, compose, reload, appInfo } = useApp();
   const { remove, move, respond, isForwarding } = useMessageActions();
   const [message, setMessage] = useState<MessageDetail | null>(null);
   const [loadError, setLoadError] = useState<VemError | null>(null);
@@ -284,6 +284,7 @@ export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) 
             allowRemoteImages={showImages || message.remoteImagesShown}
             textSize={settings.textSize}
             isPhoneApp={appInfo?.isPhone === true}
+            look={look}
           />
         ) : (
           <pre className="mail-text">{message.text ?? ""}</pre>

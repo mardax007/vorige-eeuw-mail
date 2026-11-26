@@ -67,6 +67,11 @@
   border-radius: 50%;
 }
 
+/* The label colours are dark, made for white words on them; on the dark desk a dot gets an edge. */
+:root[data-theme="dark"] .tag-dot {
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+
 /* The number of unread messages, as a pill. */
 .folder-count {
   flex-shrink: 0;
@@ -523,7 +528,7 @@
 
 /* Belangrijk: the star fills in amber when the message is marked. */
 .action-row button[aria-pressed="true"] .icon {
-  color: #8a5a00;
+  color: var(--warn-line);
 }
 
 .message-header h2 {
@@ -652,12 +657,18 @@
   overflow: hidden;
 }
 
+/* A mail keeps its white sheet in the dark look too, unless it has no colours of its own
+   (src/ui/mail/MailFrame.tsx). */
 .mail-frame {
   flex: 1;
   width: 100%;
   min-height: 20em;
   border: none;
   background: #ffffff;
+}
+
+.mail-frame.dark {
+  background: var(--surface);
 }
 
 .mail-text {

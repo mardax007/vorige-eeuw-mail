@@ -19,6 +19,74 @@ async function openSettings(isPhone: boolean) {
 beforeEach(() => resetMockBackend());
 afterEach(() => vi.restoreAllMocks());
 
+describe("Weergave (decision 36)", () => {
+  /** A device set to dark or light, with a way to change it while the app is open. */
+  function fakeDevice(isDark: boolean) {
+    const listeners = new Set<() => void>();
+    const media = {
+      matches: isDark,
+      addEventListener: (_: string, run: () => void) => listeners.add(run),
+      removeEventListener: (_: string, run: () => void) => listeners.delete(run),
+    };
+    vi.stubGlobal("matchMedia", () => media);
+    return {
+      set: (dark: boolean) => {
+        media.matches = dark;
+        listeners.forEach((run) => run());
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.theme;
+    window.localStorage.clear();
+  });
+
+  it("starts light, turns dark and back with one press, and keeps the choice", async () => {
+    fakeDevice(true);
+    const save = vi.spyOn(api, "saveSettings");
+    const user = await openSettings(false);
+    const light = screen.getByRole("radio", { name: "Licht" }) as HTMLInputElement;
+    const dark = screen.getByRole("radio", { name: "Donker" }) as HTMLInputElement;
+    // Light from the start, also on a device that is set to dark: nobody's screen changes unasked.
+    expect(light.checked).toBe(true);
+    expect(document.documentElement.dataset.theme).toBe("light");
+
+    await user.click(dark);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "dark" }));
+    expect((await api.getSettings()).theme).toBe("dark");
+    // Kept apart for the next start, so the window does not open white first.
+    expect(window.localStorage.getItem("vem-look")).toBe("dark");
+
+    await user.click(light);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("vem-look")).toBe("light");
+  });
+
+  it("follows the device when asked to, also when the device changes", async () => {
+    const device = fakeDevice(true);
+    const user = await openSettings(false);
+    await user.click(screen.getByRole("radio", { name: "Zoals Windows is ingesteld" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    device.set(false);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    device.set(true);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    // A fixed choice no longer listens to the device.
+    await user.click(screen.getByRole("radio", { name: "Licht" }));
+    device.set(true);
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("names the phone instead of Windows on a phone", async () => {
+    await openSettings(true);
+    expect(screen.getByRole("radio", { name: "Zoals de telefoon is ingesteld" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Zoals Windows is ingesteld" })).toBeNull();
+  });
+});
+
 describe("Lettergrootte", () => {
   it("makes all text larger and smaller within its limits, and keeps the choice", async () => {
     const save = vi.spyOn(api, "saveSettings");

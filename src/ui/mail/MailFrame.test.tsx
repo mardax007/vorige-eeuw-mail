@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { buildSrcdoc, linksToTop, MailFrame, mailCsp } from "./MailFrame";
+import { buildSrcdoc, linksToTop, MailFrame, mailCsp, showsDark } from "./MailFrame";
 
 describe("MailFrame", () => {
   it("renders an iframe whose sandbox allows only popups, with a CSP in the srcdoc", () => {
@@ -43,5 +43,28 @@ describe("MailFrame", () => {
     expect(srcdoc).not.toContain('target="_blank"');
     expect(srcdoc).toContain("target=&quot;_blank&quot;");
     expect(linksToTop('<a target="_blank">')).toBe('<a target="_top">');
+  });
+
+  it("shows a mail without colours of its own in the dark look, and any other on its white sheet", () => {
+    // A plain letter: dark, with light letters and a light link colour.
+    const { unmount } = render(<MailFrame html="<p>Hoi <b>Ria</b></p>" allowRemoteImages={false} textSize={18} look="dark" />);
+    const plain = document.querySelector("iframe");
+    expect(plain?.className).toBe("mail-frame dark");
+    expect(plain?.getAttribute("srcdoc")).toContain("color:#eef1f4;background:#1d2126");
+    expect(plain?.getAttribute("srcdoc")).toContain("color-scheme:dark");
+    unmount();
+    // A newsletter with its own colours keeps the sheet its sender made it for.
+    const news = '<table bgcolor="#ffffff"><tr><td style="color: #123f84">Nieuwsbrief</td></tr></table>';
+    render(<MailFrame html={news} allowRemoteImages={false} textSize={18} look="dark" />);
+    const sheet = document.querySelector("iframe");
+    expect(sheet?.className).toBe("mail-frame");
+    expect(sheet?.getAttribute("srcdoc")).toContain("color:#1a1d21;background:#fff");
+    expect(showsDark(news, "dark")).toBe(false);
+    expect(showsDark('<font color="red">x</font>', "dark")).toBe(false);
+    expect(showsDark('<p style="background-color:#eee">x</p>', "dark")).toBe(false);
+    expect(showsDark("<p>Hoi</p>", "dark")).toBe(true);
+    // The light look never changes a mail.
+    expect(showsDark("<p>Hoi</p>", "light")).toBe(false);
+    expect(buildSrcdoc("<p>x</p>", false, 18)).toContain("color:#1a1d21;background:#fff");
   });
 });

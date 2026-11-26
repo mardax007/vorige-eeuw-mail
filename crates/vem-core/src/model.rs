@@ -312,6 +312,21 @@ pub struct Settings {
     /// settings saved before it existed lack the field.
     #[serde(default)]
     pub background_mail: bool,
+    /// Light, dark, or as the device is set (decision 36). Light by default, and for settings
+    /// saved before it existed.
+    #[serde(default)]
+    pub theme: Theme,
+}
+
+/// The look of the screens (decision 36).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum Theme {
+    #[default]
+    Light,
+    Dark,
+    /// Follows the device: dark when Windows or the phone is set to dark.
+    System,
 }
 
 impl Default for Settings {
@@ -325,6 +340,7 @@ impl Default for Settings {
             report_notice_shown: false,
             tray_notice_shown: false,
             background_mail: false,
+            theme: Theme::Light,
         }
     }
 }

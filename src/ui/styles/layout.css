@@ -193,7 +193,8 @@
 .notice-bar:not(.calm) button.primary:hover {
   background: var(--on-notice);
   border-color: var(--on-notice);
-  color: var(--ink);
+  /* The bar's own colour: dark words on the white button, in the light look and the dark one. */
+  color: var(--notice);
 }
 
 .notice-bar:not(.calm) :focus-visible {
@@ -266,6 +267,11 @@
   background: var(--surface);
   border: 1px solid transparent;
   box-shadow: var(--shadow-float);
+}
+
+/* On the dark desk the shadow hardly shows, so the dialog gets an edge. */
+:root[data-theme="dark"] .dialog {
+  border-color: var(--line-strong);
 }
 
 .popup-panel {

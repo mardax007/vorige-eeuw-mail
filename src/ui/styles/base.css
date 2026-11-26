@@ -27,6 +27,7 @@
   --button-hover: #dce4ee;   /* --ink on it: 13.2:1 */
   --on-accent: #ffffff;
   --danger: #9a1b1b;         /* white on it: 8.3:1 */
+  --on-danger: #ffffff;
   --danger-soft: #fbeceb;
   --warn-paper: #fbefcf;     /* --ink on it: 14.8:1 */
   --warn-line: #8a5a00;
@@ -55,6 +56,37 @@
 
   color-scheme: light;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The dark look (decision 36, 23 November 2026): the same parts, the same sizes, other colours.
+   Chosen in Instellingen > Weergave; src/ui/theme.ts puts data-theme on the page. The accent
+   turns from navy into a light blue, so a main button is a light shape with dark words. */
+:root[data-theme="dark"] {
+  --canvas: #14171b;         /* --ink on it: 15.6:1 */
+  --surface: #1d2126;        /* --ink on it: 14.1:1 */
+  --surface-sunken: #171a1f; /* --ink on it: 15.2:1 */
+  --hover: #2a3038;          /* --ink on it: 11.6:1 */
+  --ink: #eef1f4;
+  --ink-soft: #c2cad3;       /* 7.4:1 or more on every surface above and on --button */
+  --line-strong: #8a94a1;    /* edges of fields and dashed buttons: 4.6:1 or more */
+  --line-quiet: #30363e;
+  --accent: #8fc1f2;         /* on --surface 8.5:1; --on-accent on it 8.6:1 */
+  --accent-hover: #abd1f6;
+  --accent-soft: #1f3349;    /* --ink on it: 11.2:1 */
+  --button: #2b323b;         /* --ink on it: 11.2:1 */
+  --button-hover: #37404b;   /* --ink on it: 9.2:1 */
+  --on-accent: #0c1f33;
+  --danger: #f4a59f;         /* on --surface 8.1:1; --on-danger on it 8.3:1 */
+  --on-danger: #3a0d0a;
+  --danger-soft: #3a1f1d;    /* --ink on it: 12.6:1 */
+  --warn-paper: #3a2f12;     /* --ink on it: 11.6:1 */
+  --warn-line: #e0b354;
+  --notice: #33404e;         /* white on it: 10.5:1 */
+  --on-notice: #ffffff;
+  --focus: #ffb454;
+  --shadow-float: 0 10px 32px rgb(0 0 0 / 60%);
+
+  color-scheme: dark;
 }
 
 * {
@@ -200,7 +232,7 @@ button.primary {
 button.danger {
   background: var(--danger);
   border-color: var(--danger);
-  color: #ffffff;
+  color: var(--on-danger);
 }
 
 /* Starts something that cannot be undone; the filled red is kept for the "Ja, ..." in the dialog. */
@@ -344,6 +376,26 @@ button[aria-current="page"]:hover {
 }
 
 @media print {
+  /* Paper is white: Afdrukken from the dark look prints dark letters, as from the light one. */
+  :root[data-theme="dark"] {
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --surface-sunken: #eef1f5;
+    --ink: #1a1d21;
+    --ink-soft: #454b52;
+    --line-strong: #6b7280;
+    --line-quiet: #e1e5eb;
+    --accent: #1f4e79;
+    --accent-soft: #e5eef8;
+    --on-accent: #ffffff;
+    --button: #e9eef4;
+    --danger: #9a1b1b;
+    --danger-soft: #fbeceb;
+    --warn-paper: #fbefcf;
+    --warn-line: #8a5a00;
+    color-scheme: light;
+  }
+
   body {
     background: none;
   }

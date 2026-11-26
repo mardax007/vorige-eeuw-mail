@@ -231,6 +231,9 @@ export interface ServerSettings {
   signIn: "password" | "google" | "microsoft";
 }
 
+/** The look of the screens (decision 36): light, dark, or as the device is set. */
+export type Theme = "light" | "dark" | "system";
+
 export interface Settings {
   /** Body text size in px, 18 to 32. */
   textSize: number;
@@ -246,6 +249,8 @@ export interface Settings {
   trayNoticeShown: boolean;
   /** Android: keep watching for new mail with the app closed (decision 24). Off by default. */
   backgroundMail: boolean;
+  /** Light by default (decision 36). */
+  theme: Theme;
 }
 
 export type ImportKind = "pst" | "wlm" | "dbx" | "eml" | "mbox";

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api } from "../../api/client";
+import { api, setWindowTheme } from "../../api/client";
 import { ALL_INBOXES_ID } from "../../api/commands";
 import { toVemError } from "../../api/errors";
 import type { Account, AppInfo, Draft, Folder, OutboxItem, Settings, Tag, VemError } from "../../api/types";
 import { mailAccounts } from "../folders";
+import { currentLook, followTheme, type Look } from "../theme";
 import {
   AppContext,
   DEFAULT_SETTINGS,
@@ -123,6 +124,13 @@ export function AppProvider({ children }: AppProviderProps) {
     document.documentElement.style.setProperty("--text-size", `${settings.textSize}px`);
   }, [settings.textSize]);
 
+  // Light, dark, or as the device is set (decision 36). The window's own bar goes along.
+  const [look, setLook] = useState<Look>(currentLook);
+  useEffect(() => {
+    void setWindowTheme(settings.theme);
+    return followTheme(settings.theme, setLook);
+  }, [settings.theme]);
+
   const updateSettings = useCallback(
     async (patch: Partial<Settings>) => {
       const before = settings;
@@ -213,6 +221,7 @@ export function AppProvider({ children }: AppProviderProps) {
       ready,
       appInfo,
       settings,
+      look,
       updateSettings,
       accounts,
       folders,
@@ -242,7 +251,7 @@ export function AppProvider({ children }: AppProviderProps) {
       dismissUndo,
     }),
     [
-      ready, appInfo, settings, updateSettings, accounts, folders, tags, outbox, syncErrors, syncBusy,
+      ready, appInfo, settings, look, updateSettings, accounts, folders, tags, outbox, syncErrors, syncBusy,
       mailVersion, reload, view, location, setLocation, locationPick, openMessageId, compose, newDraft,
       pendingSend, error, showError, undoNotice, showUndo, dismissUndo,
     ],

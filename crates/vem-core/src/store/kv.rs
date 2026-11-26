@@ -204,6 +204,13 @@ mod tests {
         let st = s.settings().unwrap();
         assert_eq!(st.text_size, 22, "the saved settings, not the defaults");
         assert!(!st.background_mail);
+        assert_eq!(st.theme, crate::model::Theme::Light, "an older install stays light");
+
+        // The look is kept as the screens write it.
+        let dark = crate::model::Settings { theme: crate::model::Theme::Dark, ..st };
+        s.save_settings(&dark).unwrap();
+        assert_eq!(s.settings().unwrap().theme, crate::model::Theme::Dark);
+        assert_eq!(serde_json::to_value(crate::model::Theme::System).unwrap(), "system");
     }
 
     #[test]

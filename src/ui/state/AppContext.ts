@@ -9,6 +9,7 @@ import type {
   Tag,
   VemError,
 } from "../../api/types";
+import type { Look } from "../theme";
 
 export type MailLocation =
   | { kind: "folder"; folderId: string }
@@ -37,6 +38,8 @@ export interface AppContextValue {
   ready: boolean;
   appInfo: AppInfo | null;
   settings: Settings;
+  /** The look on screen now: the setting, or the device's own when the setting follows it. */
+  look: Look;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   accounts: Account[];
   folders: Folder[];
@@ -89,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reportNoticeShown: false,
   trayNoticeShown: false,
   backgroundMail: false,
+  theme: "light",
 };
 
 export const MIN_TEXT_SIZE = 18;
