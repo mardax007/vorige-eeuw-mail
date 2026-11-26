@@ -20,6 +20,8 @@ use crate::store::{Store, folders::parse_folder_key};
 /// Moves and deletes reach the server only after this many seconds (a little past the undo window).
 pub const DELAY_SECS: i64 = UNDO_KEEP_SECS + 5;
 const PURGE_KEY: &str = "purge_queue";
+/// How old a message may be for the "first mail from this sender" warning.
+const FIRST_CONTACT_DAYS: i64 = 30;
 
 /// Accounts whose screens changed, so the caller can send `mail:changed` and wake their sync.
 pub type Touched = BTreeSet<String>;
@@ -283,10 +285,20 @@ pub fn message_detail(store: &Store, key: &str, show_remote: bool) -> Result<Mes
                     actual: Some(from.email.clone()),
                 });
             }
-        let text = p.text.clone().or_else(|| p.html.as_deref().map(mail_parser::html_to_text)).unwrap_or_default();
-        let known = store.contact_by_email(&from.email)?.is_some();
-        if !known && (sanitize::mentions_money(&text) || sanitize::mentions_money(&p.subject)) {
-            warnings.push(MailWarning { kind: WarningKind::FirstContactMoney, shown: None, actual: Some(from.email.clone()) });
+        // "Voor het eerst mail van deze afzender" must be true when it is said: no contact, no
+        // other mail from this address, a message of the last weeks, and no newsletter (those
+        // talk about prices all the time; Martijn got the warning on a LinkedIn mail, 23
+        // November 2026). Only then is the text read for money words.
+        let recent = p.date == 0 || p.date > now() - FIRST_CONTACT_DAYS * 86_400;
+        if recent
+            && !p.bulk
+            && store.contact_by_email(&from.email)?.is_none()
+            && !store.other_mail_from(&from.email, id)?
+        {
+            let text = p.text.clone().or_else(|| p.html.as_deref().map(mail_parser::html_to_text)).unwrap_or_default();
+            if sanitize::mentions_money(&text) || sanitize::mentions_money(&p.subject) {
+                warnings.push(MailWarning { kind: WarningKind::FirstContactMoney, shown: None, actual: Some(from.email.clone()) });
+            }
         }
     }
 
@@ -472,6 +484,39 @@ mod tests {
         let d = message_detail(&s, &id.to_string(), true).unwrap();
         assert!(d.remote_images_shown && d.html.unwrap().contains("t.example"));
         assert!(message_detail(&s, &id.to_string(), false).unwrap().remote_images_shown, "the choice is remembered");
+    }
+
+    #[test]
+    fn the_first_mail_warning_is_only_given_when_it_is_true() {
+        let (_d, s, acc, inbox, _trash, _id) = setup();
+        let add = |raw: &str, uid: u32| {
+            let raw = raw.replace('\n', "\r\n").into_bytes();
+            s.insert_message(&NewMessage { account_id: acc.clone(), folder_id: inbox, uid: Some(uid), raw, has_body: true, ..Default::default() })
+                .unwrap()
+        };
+        let warned = |id: i64| {
+            message_detail(&s, &id.to_string(), false).unwrap().warnings.iter().any(|w| w.kind == WarningKind::FirstContactMoney)
+        };
+        let money = "Subject: Hoi\n\nKun je 450 euro overmaken?\n";
+
+        // A stranger asking for money: warned.
+        let stranger = add(&format!("From: Iemand <iemand@vreemd.example>\n{money}"), 20);
+        assert!(warned(stranger));
+        // A newsletter that talks about prices: not warned.
+        let news = add(&format!("From: Winkel <nieuws@winkel.example>\nList-Unsubscribe: <https://winkel.example/af>\n{money}"), 21);
+        assert!(!warned(news));
+        let bulk = add(&format!("From: Club <club@club.example>\nPrecedence: bulk\n{money}"), 22);
+        assert!(!warned(bulk));
+        // A sender who wrote before is no new sender, also without being a contact.
+        let first = add("From: Buur <buur@straat.example>\nSubject: Hoi\n\nTot morgen\n", 23);
+        let second = add(&format!("From: Buur <BUUR@straat.example>\n{money}"), 24);
+        assert!(!warned(second) && !warned(first));
+        // An old message is not "for the first time" any more.
+        let old = add(&format!("From: Oud <oud@vroeger.example>\nDate: Mon, 2 Jan 2012 10:00:00 +0100\n{money}"), 25);
+        assert!(!warned(old));
+        // Job titles are no money (the LinkedIn mail).
+        let titles = add("From: Net <net@werk.example>\nSubject: Tips\n\nEntrepreneur 3x founder, payments and cryptography\n", 26);
+        assert!(!warned(titles));
     }
 
     #[test]
