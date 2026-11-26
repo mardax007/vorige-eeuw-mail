@@ -242,6 +242,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_queued_folder_keeps_its_local_folder_through_a_sync() {
+        // `store/folders.rs` reads the queued step as JSON; this holds the two together.
+        let (_d, s) = crate::store::testutil::store();
+        let a = s.add_account("J", "j@x.nl", crate::model::AccountKind::Imap, None).unwrap();
+        let made = s.upsert_folder_to_create(&a.id, "Oude mail/INBOX", Some("/"), |id| Op::Create { folder: id }).unwrap();
+        assert_eq!(serde_json::to_value(Op::Create { folder: made }).unwrap(), serde_json::json!({ "op": "create", "folder": made }));
+        assert!(s.folder_waits_for_server(made).unwrap());
+        s.remove_folders_except(&a.id, &[]).unwrap();
+        assert!(s.folder(made).is_ok(), "the server's list does not have it yet, and it stays");
+        // Once the step is done and nothing waits in it, it is an ordinary folder again.
+        let step = s.ops::<Op>(&a.id).unwrap().remove(0);
+        assert_eq!(step.op, Op::Create { folder: made });
+        s.op_done(step.id).unwrap();
+        assert!(!s.folder_waits_for_server(made).unwrap());
+    }
+
+    #[test]
     fn gmail_allowance_starts_again_each_day() {
         let (_d, s) = crate::store::testutil::store();
         let day1 = 20_000 * SECONDS_PER_DAY + 5;

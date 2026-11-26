@@ -237,9 +237,9 @@ impl Sink<'_> {
             let mut parts = vec![MAILBOX_FOLDER.to_string()];
             parts.extend(path.iter().map(|p| p.replace(self.delimiter.as_str(), " ")));
             let name = crate::imap::utf7::encode(&parts.join(&self.delimiter));
-            let id = self.store.upsert_folder(&self.account_id, &name, Some(&self.delimiter), None, true)?;
-            self.store.push_op(&self.account_id, &Op::Create { folder: id })?;
-            id
+            // The folder and the step that makes it on the server in one go: a sync that lists
+            // the server's folders at this moment then knows the folder is still to come.
+            self.store.upsert_folder_to_create(&self.account_id, &name, Some(&self.delimiter), |id| Op::Create { folder: id })?
         } else {
             let role = (path.len() == 1 && looks_like_inbox(&path[0])).then_some(FolderRole::Inbox);
             self.store.ensure_local_folder(&self.account_id, path, role)?

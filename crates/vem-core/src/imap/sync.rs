@@ -57,12 +57,15 @@ pub async fn sync_account_with_progress(
 ) -> Result<SyncReport> {
     ops::apply_pending(store, imap, account_id).await?;
     store.set_capabilities(account_id, &imap.capabilities())?;
-    let folder_list_changed = sync_folders(store, imap, account_id).await?;
+    let (folder_list_changed, on_server) = sync_folder_list(store, imap, account_id).await?;
     if folder_list_changed {
         progress(Progress::FolderList);
     }
     let mut report = SyncReport { folder_list_changed, ..SyncReport::default() };
     let mut infos = store.folder_infos(account_id)?;
+    // A folder that waits to be made on the server (an import that is running) is not there to
+    // open yet; it comes along in the next round.
+    infos.retain(|f| on_server.contains(&f.name));
     // Postvak IN first: that is where people look.
     infos.sort_by_key(|f| if f.role == Some(FolderRole::Inbox) { 0 } else { 1 });
     for f in infos {
@@ -82,6 +85,11 @@ pub async fn sync_account_with_progress(
 /// Brings the stored folder list in line with the server. True when a folder the screens show
 /// (a selectable one) came or went.
 pub async fn sync_folders(store: &Store, imap: &mut Imap, account_id: &str) -> Result<bool> {
+    sync_folder_list(store, imap, account_id).await.map(|(changed, _)| changed)
+}
+
+/// As `sync_folders`, also giving the names of the folders the server has.
+async fn sync_folder_list(store: &Store, imap: &mut Imap, account_id: &str) -> Result<(bool, HashSet<String>)> {
     let remote = imap.list_folders().await?;
     let shown_before: HashSet<String> = store.folder_infos(account_id)?.into_iter().map(|f| f.name).collect();
     let mut keep = Vec::new();
@@ -96,7 +104,7 @@ pub async fn sync_folders(store: &Store, imap: &mut Imap, account_id: &str) -> R
         }
     }
     store.remove_folders_except(account_id, &keep)?;
-    Ok(shown_before != shown_now)
+    Ok((shown_before != shown_now, keep.into_iter().collect()))
 }
 
 /// One folder: UIDVALIDITY check, new messages, then flags and deletions of known ones.

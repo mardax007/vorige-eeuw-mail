@@ -216,6 +216,10 @@ async fn mailbox_import_copies_mail_with_state_into_another_mailbox() {
     })
     .await;
     assert!(synced, "Jan's two old messages are synced; errors: {:?}", sink.errors.lock().unwrap());
+    // As in the app, where the target is a mailbox already in use: its folders are known, so the
+    // copy gets the server's own separator between "Oude mail" and the folder below it.
+    let listed = until(30, || e.store.folder_by_role(&piet.id, FolderRole::Inbox).unwrap().is_some()).await;
+    assert!(listed, "Piet's folders are listed; errors: {:?}", sink.errors.lock().unwrap());
 
     let cancel = std::sync::atomic::AtomicBool::new(false);
     e.download_bodies(&jan.id, &cancel).await.unwrap();
@@ -228,10 +232,12 @@ async fn mailbox_import_copies_mail_with_state_into_another_mailbox() {
     let mut found = Vec::new();
     for _ in 0..60 {
         let mut p = vem_core::imap::Imap::connect(&config("piet@example.test")).await.unwrap();
+        // A test server that was used before can have more than one such folder: look in each.
+        found.clear();
         let folders = p.list_folders().await.unwrap();
-        if let Some(f) = folders.iter().find(|f| f.name.starts_with("Oude mail") && f.name.ends_with("INBOX")) {
+        for f in folders.iter().filter(|f| f.name.starts_with("Oude mail") && f.name.ends_with("INBOX")) {
             p.open(&f.name, true).await.unwrap();
-            found = p.fetch("1:*", false).await.unwrap_or_default().into_iter().filter(|m| String::from_utf8_lossy(&m.raw).contains(&run)).collect();
+            found.extend(p.fetch("1:*", false).await.unwrap_or_default().into_iter().filter(|m| String::from_utf8_lossy(&m.raw).contains(&run)));
         }
         p.logout().await;
         if found.len() == 2 {
