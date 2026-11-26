@@ -27,8 +27,12 @@ const STYLE_PROPERTIES: &[&str] = &[
     "margin-left", "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
     "border", "border-top", "border-right", "border-bottom", "border-left", "border-color",
     "border-style", "border-width", "border-radius", "border-collapse", "border-spacing", "width",
-    "height", "max-width", "min-width", "max-height", "display", "table-layout", "list-style-type",
-    "direction",
+    "height", "max-width", "min-width", "max-height", "min-height", "display", "table-layout",
+    "list-style-type", "direction",
+    // What newsletters hide their preview line with (the line a mail program shows in its list).
+    // Without these the line showed on screen, one letter wide (LinkedIn, 23 November 2026).
+    // They can only hide or clip; `position` stays out, so nothing can be laid over other text.
+    "overflow", "overflow-x", "overflow-y", "visibility", "opacity",
 ];
 
 /// Clean an HTML body. `inline` is the message's cid images: (content id, mime, bytes).
@@ -248,5 +252,20 @@ mod tests {
         assert!(mentions_money("Kunt u even € 450 overmaken naar dit IBAN?"));
         assert!(mentions_money("Koop een cadeaukaart"));
         assert!(!mentions_money("Tot zaterdag bij oma!"));
+    }
+
+    #[test]
+    fn a_hidden_preview_line_stays_hidden() {
+        // What LinkedIn sends: the list preview, hidden with inline styles only.
+        let c = clean_html(
+            r#"<div class="h-0 opacity-0 invisible overflow-hidden w-0 max-h-[0]" style="height: 0px; opacity: 0; color: transparent; visibility: hidden; overflow: hidden; width: 0px; max-height: 0; position: absolute"><p style="color: #000000; margin: 0">Martijn, see your top recommendations</p></div><p>Hallo</p>"#,
+            &[],
+            false,
+        );
+        for kept in ["visibility:hidden", "overflow:hidden", "opacity:0", "max-height:0", "width:0"] {
+            assert!(c.html.replace(' ', "").contains(kept), "{kept} missing in {}", c.html);
+        }
+        assert!(!c.html.contains("position"), "nothing may be laid over other text: {}", c.html);
+        assert!(c.html.contains("Hallo"));
     }
 }
