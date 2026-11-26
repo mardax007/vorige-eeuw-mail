@@ -94,5 +94,5 @@ Added on 19 November 2026 at Martijn's request:
       picked PDF go along and arrive with a usable name (decision 35; never run on a phone)
 - [ ] The dark look in the real window on Windows, the window's own bar included, and on a phone;
       Afdrukken from the dark look prints dark on white (decision 36)
-- [ ] The LinkedIn mail of 23 November 2026 shows no letters down its left side and no
-      first-sender warning (decision 37)
+- [ ] The LinkedIn mail of 23 November 2026 shows no letters down its left side (the
+      first-sender warning it also showed is gone from the app, decision 37)

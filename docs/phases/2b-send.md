@@ -10,8 +10,9 @@ copies), `../screens.md` and `../PLAN.md` section 5.
 1. **Contacts.** The address book of `../features.md`: name, addresses, phone, note; filled from
    sent mail (as "suggested" until used twice), by hand, and with "Opslaan als contactpersoon" on a message.
    Export and import `.vcf`. Then the contact-based warnings of `../screens.md`: a known name with a
-   strange address, and the first message from a new sender about money or passwords. The
-   "Contactpersonen" screen of `../screens.md`.
+   strange address, and the first message from a new sender about money or passwords (that
+   second one was taken out again on 26 November 2026, decision 37). The "Contactpersonen"
+   screen of `../screens.md`.
 2. **Write.** The "Nieuwe e-mail" button on the main screen, and `mailto:` links from messages. To, Cc, Bcc,
    subject, plain-text body. Keep the editor simple. Typing suggests
    contacts first, then other addresses from mail. One plain-text signature per account (C6), set on the settings page.

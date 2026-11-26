@@ -1,4 +1,4 @@
 - Het schrijfscherm is af: bij elke bijlage staat hoe groot die is, u krijgt vooraf een waarschuwing als een bericht te groot is voor uw provider, met Weggooien gooit u een bericht weg, en bij Aan kiest u mensen uit Contactpersonen zonder te typen.
 - Nieuw: een donkere weergave. Kies bij Instellingen onder Weergave voor Licht of Donker.
-- Een rustiger uiterlijk met pictogrammen naast de woorden. Reclamemail toont geen losse letters meer aan de linkerkant, en de waarschuwing over een nieuwe afzender komt alleen nog als die klopt.
+- Een rustiger uiterlijk met pictogrammen naast de woorden. Reclamemail toont geen losse letters meer aan de linkerkant, en de waarschuwing "u krijgt voor het eerst mail van deze afzender" is weg.
 - Mail overzetten uit een ander postvak stopte soms met een foutmelding terwijl het bezig was; dat is verholpen.

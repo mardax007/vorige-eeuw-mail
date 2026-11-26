@@ -176,32 +176,6 @@ pub fn link_warnings(clean_html: &str) -> Vec<MailWarning> {
     out
 }
 
-/// Words that point at a request for money or a password; used only for a sender the user never
-/// had mail from. Whole words only: "entrepreneur 3x" is no amount in euros and "cryptography"
-/// is no coin (a LinkedIn mail got the warning for such a match, 23 November 2026).
-pub fn mentions_money(text: &str) -> bool {
-    const WORDS: &[&str] = &[
-        "iban", "rekeningnummer", "bankrekening", "overmaken", "overboeken", "betaalverzoek", "tikkie",
-        "bitcoin", "bitcoins", "cadeaukaart", "cadeaukaarten", "giftcard", "gift card", "western union",
-        "moneygram", "inloggegevens", "pincode", "wachtwoord bevestigen", "uw rekening is geblokkeerd",
-        "bank account", "wire transfer",
-    ];
-    static AMOUNT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"(€\s?\d|\b(eur|euro)\s?\d|\d\s?(€|(eur|euro)\b))").expect("valid regex")
-    });
-    let t = text.to_lowercase();
-    WORDS.iter().any(|w| has_word(&t, w)) || AMOUNT.is_match(&t)
-}
-
-/// Whether `word` stands in `text` with no letter or digit right before or after it.
-fn has_word(text: &str, word: &str) -> bool {
-    text.match_indices(word).any(|(at, _)| {
-        let before = text[..at].chars().next_back();
-        let after = text[at + word.len()..].chars().next();
-        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,17 +233,6 @@ mod tests {
         assert_eq!(w[0].shown.as_deref(), Some("mijn.ing.nl"));
         assert_eq!(w[0].actual.as_deref(), Some("inloggen-ing.example.ru"));
         assert_eq!(registrable_domain("www.bbc.co.uk"), "bbc.co.uk");
-    }
-
-    #[test]
-    fn money_words() {
-        assert!(mentions_money("Kunt u even € 450 overmaken naar dit IBAN?"));
-        assert!(mentions_money("Koop een cadeaukaart"));
-        assert!(mentions_money("Stuur 450 euro, of EUR 450"));
-        assert!(!mentions_money("Tot zaterdag bij oma!"));
-        // Parts of other words are no money (a LinkedIn mail with people's job titles).
-        assert!(!mentions_money("Entrepreneur 3x founder | Cryptography and payments researcher"));
-        assert!(!mentions_money("Libanon, Tikkietakkie en de Eurovisie 2026"));
     }
 
     #[test]

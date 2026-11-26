@@ -87,7 +87,7 @@ export interface Attachment {
   mime: string;
 }
 
-export type WarningKind = "linkMismatch" | "lookalikeContact" | "firstContactMoney";
+export type WarningKind = "linkMismatch" | "lookalikeContact";
 
 export interface MailWarning {
   kind: WarningKind;

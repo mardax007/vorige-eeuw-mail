@@ -147,10 +147,9 @@ recognise, and leave out what makes Outlook hard.
   tonen").
 - Warn, calmly and in one sentence, when:
   - a link's visible text shows one web address and the link goes to another;
-  - the sender's name matches a known contact but the address does not;
-  - the first message from a new sender mentions money, a bank or a password. "New" is strict
-    (decision 37): not in Contactpersonen, no other mail from that address in any mailbox, a
-    message of the last 30 days, and never a newsletter or list mail.
+  - the sender's name matches a known contact but the address does not.
+  No more than these two. A third, on the first message from a new sender about money or a
+  password, fired on a newsletter and was taken out (decision 37, 26 November 2026).
   Thunderbird's link warning fires on harmless marketing mail; keep ours narrow so people do not learn
   to ignore it.
 - Do not judge a message by an `Authentication-Results` header unless it carries the user's own
@@ -189,6 +188,6 @@ recognise, and leave out what makes Outlook hard.
   with the first screens, not at the end.
 - Phase 2a: the address-next-to-name rule and the link warning come with the message view.
 - Phase 2a: notifications, the icon next to the clock and starting with Windows come with new mail.
-- The first-contact and contact-spoofing warnings read the contact list (`features.md`), so they
-  come with phase 2b, when contacts exist.
+- The contact-spoofing warning reads the contact list (`features.md`), so it comes with phase
+  2b, when contacts exist.
 - Test each screen with one family member before calling a phase done. Watch, do not explain.

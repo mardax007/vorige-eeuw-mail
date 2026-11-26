@@ -74,8 +74,8 @@ Phase 2a already writes the log and builds the error box.
   used twice, so one-off addresses do not clutter the list). An "Opslaan als contactpersoon" button on any message.
 - **Used when writing:** typing a name or part of an address suggests contacts first, then other
   addresses from mail.
-- **Used for safety:** the warnings in `screens.md` (a known name with a strange address, the first
-  message from a new sender) read the contact list.
+- **Used for safety:** the warning in `screens.md` for a known name with a strange address reads
+  the contact list.
 - **Import:** contacts in a PST file (Outlook's contact items) and `.vcf` files. Windows Live Mail
   keeps its contacts in a separate database; its "export to vCard" route works, reading the database
   directly is not planned.

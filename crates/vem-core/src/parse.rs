@@ -49,9 +49,6 @@ pub struct ParsedMail {
     /// Lower-case addresses from Delivered-To, X-Original-To and the like: where the server
     /// delivered the message, also when that address is not in To or Cc (BCC, lists).
     pub delivered_to: Vec<String>,
-    /// Sent to many at once: a newsletter or a mailing list (List-Unsubscribe, List-Id or a
-    /// bulk Precedence header).
-    pub bulk: bool,
 }
 
 /// Headers in which mail servers note the address a message was delivered to.
@@ -73,19 +70,6 @@ fn delivered_to(msg: &mail_parser::Message<'_>) -> Vec<String> {
         }
     }
     out
-}
-
-/// Whether the headers say this is a newsletter or mailing-list message.
-fn is_bulk(msg: &mail_parser::Message<'_>) -> bool {
-    msg.headers().iter().any(|h| {
-        let name = h.raw_name();
-        name.eq_ignore_ascii_case("list-unsubscribe")
-            || name.eq_ignore_ascii_case("list-id")
-            || (name.eq_ignore_ascii_case("precedence") && {
-                let v = String::from_utf8_lossy(h.raw_value()).trim().to_ascii_lowercase();
-                matches!(v.as_str(), "bulk" | "list" | "junk")
-            })
-    })
 }
 
 pub const PREVIEW_LEN: usize = 200;
@@ -168,7 +152,6 @@ pub fn parse(raw: &[u8]) -> ParsedMail {
         preview,
         attachments,
         delivered_to: delivered_to(&msg),
-        bulk: is_bulk(&msg),
     }
 }
 

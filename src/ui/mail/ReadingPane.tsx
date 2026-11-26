@@ -26,8 +26,7 @@ interface ReadingPaneProps {
 function warningText(w: MailWarning): string {
   const vars = { shown: w.shown ?? "", actual: w.actual ?? "" };
   if (w.kind === "linkMismatch") return t("warn.linkMismatch", vars);
-  if (w.kind === "lookalikeContact") return t("warn.lookalikeContact", vars);
-  return t("warn.firstContactMoney");
+  return t("warn.lookalikeContact", vars);
 }
 
 type Panel = "none" | "label" | "move";

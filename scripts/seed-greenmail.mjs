@@ -237,7 +237,9 @@ async function seedAccount(imap, account, people, r, scale) {
     }
   }
 
-  // The three warnings the reading pane can show, recent and unread so they are easy to find.
+  // The two warnings the reading pane can show (a link that goes elsewhere, a known name with a
+  // strange address) and a stranger asking for money, which gets none since decision 37; recent
+  // and unread so they are easy to find.
   const known = friends[0];
   const samples = [
     { from: { name: "Bank Zeeland", email: "service@bankzeeland-veilig.test" }, subject: "Uw betaalpas verloopt", html: phishingHtml(), text: "Vernieuw uw pas via de link." },

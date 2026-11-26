@@ -203,8 +203,9 @@ one by itself.
 
 - **Decision 35, the Write screen complete (Martijn, 23 November 2026: "maak de mail schrijver
   feature complete").** Two things: what `phases/2b-send.md` task 4 asked for and was not built,
-  and what a mail writer has that ours lacked. Martijn named no list, so the second part is Claude
-  Code's reading; he may strike any of it.
+  and what a mail writer has that ours lacked. Martijn named no list, so the second part was
+  Claude Code's reading; on 26 November 2026 he read the list and said "Klopt, zo is het
+  compleet".
   - **From task 4.** Every attachment shows its size, several show their total. "Foto's kleiner
     maken" is asked only when a large photo is attached, with what it saves (C1 said "one question
     when attaching big photos"; it was a tick box that always stood there). A message larger than
@@ -251,16 +252,15 @@ one by itself.
   is in any mailbox, the message is at most 30 days old, it is no newsletter or list mail
   (`List-Unsubscribe`, `List-Id`, `Precedence: bulk`), and a money or password word stands in it as
   a whole word. "payment" and "crypto" are no longer such words. The other two warnings (a link
-  that goes elsewhere, a known name with a strange address) are unchanged. See "Open" below.
+  that goes elsewhere, a known name with a strange address) are unchanged.
+  **Gone since 26 November 2026.** Asked whether narrow was what he meant, Martijn chose
+  "Helemaal weghalen". The app no longer has this warning: not the branch in
+  `actions::message_detail`, not the money words, not the sentence in the catalogue. Two warnings
+  are left, the link and the known name. A stranger's mail about money shows like any other.
 
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
-
-- **Decision 37, narrowed or gone?** Claude Code read "wtf nee" as "this warning is wrong here" and
-  made it narrow (`screens.md`: "keep ours narrow so people do not learn to ignore it"). If Martijn
-  meant that the first-sender warning should go altogether, it is one branch in
-  `actions::message_detail` and one line in `screens.md`.
 
 ## Build choices (16 November 2026, Claude Code; Martijn may overrule any of them)
 
@@ -414,3 +414,5 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-23 | Decision 35: the Write screen complete (Martijn); which parts that means is Claude Code's reading |
 | 2026-11-23 | Decision 36: a dark look, chosen under Instellingen > Weergave; light stays the start (Martijn) |
 | 2026-11-23 | Decision 37: the first-sender warning only when it is true (Martijn's "wtf nee"); narrowed or gone is open |
+| 2026-11-26 | Decision 37 closed: the first-sender warning is gone altogether (Martijn: "Helemaal weghalen") |
+| 2026-11-26 | Decision 35: Martijn confirmed the list of what "complete" means ("Klopt, zo is het compleet") |

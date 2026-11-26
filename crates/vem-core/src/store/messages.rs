@@ -347,20 +347,6 @@ impl Store {
         )
     }
 
-    /// Whether any message other than `except` came from this address, in any folder of any
-    /// mailbox (deleted ones count: the sender wrote before).
-    pub fn other_mail_from(&self, email: &str, except: i64) -> Result<bool> {
-        let found: Option<i64> = self
-            .db()
-            .query_row(
-                "SELECT id FROM messages WHERE from_email = ?1 COLLATE NOCASE AND id <> ?2 LIMIT 1",
-                rusqlite::params![email.trim(), except],
-                |r| r.get(0),
-            )
-            .optional()?;
-        Ok(found.is_some())
-    }
-
     pub fn message(&self, id: i64) -> Result<StoredMessage> {
         let row = self
             .db()

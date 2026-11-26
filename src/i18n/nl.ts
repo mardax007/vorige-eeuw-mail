@@ -156,7 +156,6 @@ export const nl = {
   "invite.noCalendar": "Dit programma heeft geen agenda. Wilt u de afspraak in uw agenda zetten, open dan de bijlage {name}.",
   "warn.linkMismatch": "Let op: een link in dit bericht toont {shown}, maar gaat naar {actual}.",
   "warn.lookalikeContact": "Let op: dit bericht lijkt van {shown}, maar komt van een ander adres: {actual}.",
-  "warn.firstContactMoney": "Let op: u krijgt voor het eerst mail van deze afzender, en het gaat over geld of wachtwoorden. Twijfelt u, vraag het Martijn.",
 
   // Undo
   "undo.deletedOne": "Het bericht is naar Verwijderde items gezet.",

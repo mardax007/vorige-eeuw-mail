@@ -174,7 +174,6 @@ pub struct Attachment {
 pub enum WarningKind {
     LinkMismatch,
     LookalikeContact,
-    FirstContactMoney,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
