@@ -88,6 +88,20 @@ async fn smtp_wrong_password_is_refused() {
     assert!(e.server_reply.is_some_and(|r| r.starts_with("535")));
 }
 
+/// The Write screen's question "how large may a message be": answered from the server's
+/// greeting alone. A wrong password changes nothing, because none is sent.
+#[tokio::test]
+async fn the_size_limit_is_asked_without_signing_in() {
+    if !server_up() {
+        return;
+    }
+    let mut cfg = smtp_cfg("jan@example.test");
+    cfg.auth = Auth::Password("fout".into());
+    let limit = smtp::size_limit(&cfg).await.expect("no sign-in, so no refusal");
+    // GreenMail names no limit; a server that does gives a number above nothing.
+    assert!(limit.is_none_or(|n| n > 0), "{limit:?}");
+}
+
 #[tokio::test]
 async fn send_sync_search_flag_move_delete() {
     if !server_up() {

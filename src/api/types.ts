@@ -179,6 +179,18 @@ export interface Draft {
   fromAddress?: string | null;
 }
 
+/** What the Write screen shows about a file that goes along with a message. */
+export interface AttachmentFile {
+  path: string;
+  name: string;
+  /** Bytes on disk; 0 when the file is missing. */
+  size: number;
+  /** Bytes after "Foto's kleiner maken" (C1); null when that leaves the file as it is. */
+  shrunkSize: number | null;
+  /** The file is gone or cannot be read: sending would fail on it. */
+  missing: boolean;
+}
+
 /** A photo picked for the text: a data: URL, or null when the file is no photo the app can read. */
 export interface TextPhoto {
   dataUrl: string | null;
@@ -342,6 +354,8 @@ export interface CoreEvents {
   "sync:state": { accountId: string; busy: boolean; error?: VemError | null };
   "import:progress": ImportProgress;
   "outbox:changed": OutboxItem[];
+  /** Files dropped on the window (Windows); the Write screen attaches them. */
+  "files:dropped": { paths: string[] };
   "open:message": { messageId: string };
   /** A `mailto:` link in a mail: its addresses and subject, decoded (empty when it has none). */
   "open:compose": { to: string; subject?: string };

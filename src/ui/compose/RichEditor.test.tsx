@@ -136,6 +136,37 @@ describe("Write: the text (decision 33)", () => {
     expect(editor.querySelector("b, script")).toBeNull();
     expect(editor.textContent).toBe("<b>vet</b> <script>x()</script>");
   });
+
+  it("puts a pasted picture in the text, redrawn by the core, and words before a picture of them", async () => {
+    const paste = vi.spyOn(api, "pasteTextPhoto");
+    renderCompose();
+    const editor = screen.getByLabelText("Bericht");
+    editor.focus();
+    const shot = new File([new Uint8Array([137, 80, 78, 71])], "schermafdruk.png", { type: "image/png" });
+    fireEvent.paste(editor, { clipboardData: { getData: () => "", files: [shot] } });
+    await waitFor(() => expect(editor.querySelector("img")).not.toBeNull());
+    // The core got the picture's own bytes, and what stands in the text is what the core gave back.
+    expect(paste).toHaveBeenCalledWith("iVBORw==");
+    expect(editor.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+
+    // A copied table brings words and a picture of them: the words win, no second picture.
+    fireEvent.paste(editor, { clipboardData: { getData: () => "appels 3", files: [shot] } });
+    expect(editor.textContent).toContain("appels 3");
+    expect(editor.querySelectorAll("img")).toHaveLength(1);
+    expect(paste).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when a pasted picture cannot go in the text", async () => {
+    vi.spyOn(api, "pasteTextPhoto").mockResolvedValue({ dataUrl: null });
+    renderCompose();
+    const editor = screen.getByLabelText("Bericht");
+    const odd = new File([new Uint8Array([1, 2, 3])], "vreemd.tiff", { type: "image/tiff" });
+    fireEvent.paste(editor, { clipboardData: { getData: () => "", files: [odd] } });
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Deze foto kan niet in de tekst. Voeg hem toe met Bijlage toevoegen.",
+    );
+    expect(editor.querySelector("img")).toBeNull();
+  });
 });
 
 describe("richText", () => {

@@ -376,17 +376,65 @@ fn list_outbox(state: State<'_, AppState>) -> R<Vec<OutboxItem>> {
     state.engine.store.outbox()
 }
 
+/// "Bijlage toevoegen": the files the user picks, as paths the message can be built from. On a
+/// phone the pick screen hands back `content://` addresses that only this moment may be read, so
+/// each file is copied into the app's own temporary folder and that copy is attached.
 #[tauri::command]
 async fn pick_attachments(app: AppHandle) -> R<Vec<String>> {
-    let picked = tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_files())
+    let dialog_app = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog_app.dialog().file().blocking_pick_files())
         .await
-        .map_err(|e| app_error(e.to_string()))?;
-    Ok(picked
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|p| p.into_path().ok())
-        .map(|p| p.to_string_lossy().into_owned())
-        .collect())
+        .map_err(|e| app_error(e.to_string()))?
+        .unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut paths = Vec::with_capacity(picked.len());
+        for (index, file) in picked.into_iter().enumerate() {
+            let path = match file.clone().into_path() {
+                Ok(path) => path,
+                Err(_) => copy_of_picked(&app, file, index)?,
+            };
+            paths.push(path.to_string_lossy().into_owned());
+        }
+        Ok(paths)
+    })
+    .await
+    .map_err(|e| app_error(e.to_string()))?
+}
+
+/// A picked file that has no path (Android): copied to the temporary folder under a name made
+/// from its address or, when that holds none, from its first bytes.
+fn copy_of_picked(app: &AppHandle, file: tauri_plugin_dialog::FilePath, index: usize) -> R<PathBuf> {
+    let dir = std::env::temp_dir().join("vorige-eeuw-mail").join(uuid::Uuid::new_v4().simple().to_string());
+    std::fs::create_dir_all(&dir)?;
+    let unnamed = dir.join("bijlage");
+    copy_picked(app, file.clone(), &unnamed).map_err(|e| VemError::new(Code::StoreRead01).with_detail(e.detail.unwrap_or_default()))?;
+    let mut head = [0u8; 16];
+    let read = std::fs::File::open(&unnamed).and_then(|mut f| std::io::Read::read(&mut f, &mut head)).unwrap_or(0);
+    let address = file.to_string();
+    let last = address.rsplit('/').next().unwrap_or_default();
+    let last = shell::percent_decode(last);
+    let named = dir.join(vem_core::compose::picked_name(&last, &head[..read], index));
+    std::fs::rename(&unnamed, &named)?;
+    Ok(named)
+}
+
+/// What the Write screen shows next to each attachment: its size, what "Foto's kleiner maken"
+/// would make of it, and whether the file is still there. Only reads the files.
+#[tauri::command]
+async fn attachment_info(paths: Vec<String>) -> R<Vec<vem_core::compose::AttachmentFile>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths.iter().map(|p| vem_core::compose::attachment_file(std::path::Path::new(p))).collect()
+    })
+    .await
+    .map_err(|e| app_error(e.to_string()))
+}
+
+/// The largest message the mailbox's provider takes, in bytes; None when it names no limit or
+/// cannot be asked now. The Write screen warns before a message that would be refused.
+#[tauri::command]
+async fn send_size_limit(state: State<'_, AppState>, account_id: String) -> R<Option<u64>> {
+    let engine = state.engine.clone();
+    Ok(engine.send_limit(&account_id).await)
 }
 
 /// A photo the user picked to place in the text (decision 33).
@@ -425,6 +473,16 @@ async fn pick_text_photo(app: AppHandle, filter_name: String) -> R<Option<TextPh
         .await
         .map_err(|e| app_error(e.to_string()))?;
     Ok(Some(TextPhoto { data_url }))
+}
+
+/// A picture pasted into the text (a screenshot, a copied photo), handed over as base64: made
+/// smaller like a picked photo. `data_url` is None when it is no photo the app can read.
+#[tauri::command]
+async fn paste_text_photo(data: String) -> R<TextPhoto> {
+    let data_url = tauri::async_runtime::spawn_blocking(move || vem_core::compose::pasted_photo_for_text(&data))
+        .await
+        .map_err(|e| app_error(e.to_string()))?;
+    Ok(TextPhoto { data_url })
 }
 
 fn attachment(state: &AppState, message_id: &str, attachment_id: &str) -> R<(String, Vec<u8>)> {
@@ -901,7 +959,10 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         cancel_send,
         list_outbox,
         pick_attachments,
+        attachment_info,
+        send_size_limit,
         pick_text_photo,
+        paste_text_photo,
         open_attachment,
         save_attachment,
         forward_attachments,

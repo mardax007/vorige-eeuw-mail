@@ -29,6 +29,7 @@ const PATHS = {
   print: "M7 9V3h10v6 M7 17H4v-7h16v7h-3 M7 14h10v7H7z",
   back: "M15 5l-7 7 7 7",
   close: "M6 6l12 12 M18 6L6 18",
+  attach: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.9-8.9a3.4 3.4 0 0 1 4.8 4.8l-8.9 8.9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2",
 } as const;
 
 export type IconName = keyof typeof PATHS;

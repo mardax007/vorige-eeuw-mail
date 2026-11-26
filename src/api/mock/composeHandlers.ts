@@ -1,5 +1,5 @@
 import type { CommandHandlers } from "../commands";
-import type { Contact, Draft, MessageDetail, OutboxItem } from "../types";
+import type { AttachmentFile, Contact, Draft, MessageDetail, OutboxItem } from "../types";
 import { summaryOf } from "./mailHandlers";
 import { mockError, newestFirst, roleFolder, type MockStore } from "./state";
 
@@ -11,7 +11,10 @@ type ComposeCommands =
   | "cancel_send"
   | "list_outbox"
   | "pick_attachments"
+  | "attachment_info"
+  | "send_size_limit"
   | "pick_text_photo"
+  | "paste_text_photo"
   | "open_attachment"
   | "save_attachment"
   | "forward_attachments"
@@ -22,6 +25,19 @@ type ComposeCommands =
 
 /** A made-up landscape (sky, grass, sun) for "Foto in de tekst". */
 const SAMPLE_PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA7UlEQVR42u3aoQ2AMBCG0U6HRjMYmnHQnQSNwpJguWt6eck3QZ9p2r/t56XCNUcAWIAFWIAFWIAFGLAAC7AAC/Ds3X15B7im6zfAZWkzmQGP1E0wBjxYN9oY8HjdUGPAgBWvG2cMGLAA0/0rwIABAwYMWIDlFg0YMGDA3qIBAwbsP1gWHbLJklWlXbRdtAALsAADFmABFmABFmABBizAAizAAizAAgxYgAVYgJUNvB2rCgcYsAALsAALsAALMGABFmABFmABFmDAAizAAizAAizAAgxYgAVYgAVYgAUYsAALsAALsAALMGAB1qTAD8TKPS/k3jn8AAAAAElFTkSuQmCC";
+
+/** What the made-up provider takes: 25 MB, as many do. */
+export const MOCK_SEND_LIMIT = 25 * 1024 * 1024;
+
+/** Made-up sizes by the kind of file: a phone photo, a film too big to send, a letter. */
+function mockFile(path: string): AttachmentFile {
+  const name = path.split(/[\\/]/).pop() ?? path;
+  const ending = name.split(".").pop()?.toLowerCase() ?? "";
+  if (name.toLowerCase().includes("kwijt")) return { path, name, size: 0, shrunkSize: null, missing: true };
+  if (["jpg", "jpeg", "png"].includes(ending)) return { path, name, size: 4_400_000, shrunkSize: 390_000, missing: false };
+  if (["mp4", "mov"].includes(ending)) return { path, name, size: 31_000_000, shrunkSize: null, missing: false };
+  return { path, name, size: 250_000, shrunkSize: null, missing: false };
+}
 
 /** A recipient the mock refuses, to show what a send error looks like. */
 const REFUSED_ADDRESS = "weigert@voorbeeld.nl";
@@ -154,7 +170,10 @@ export function createComposeHandlers(store: MockStore): Pick<CommandHandlers, C
     },
     list_outbox: () => store.get().outbox.map((o) => o.item),
     pick_text_photo: () => ({ dataUrl: SAMPLE_PHOTO }),
+    paste_text_photo: ({ data }) => ({ dataUrl: data === "" ? null : SAMPLE_PHOTO }),
     pick_attachments: () => ["C:\\Users\\Ria\\Pictures\\Kleinkinderen.jpg"],
+    attachment_info: ({ paths }) => paths.map(mockFile),
+    send_size_limit: () => MOCK_SEND_LIMIT,
     open_attachment: () => undefined,
     save_attachment: () => true,
     forward_attachments: ({ messageId }) => {

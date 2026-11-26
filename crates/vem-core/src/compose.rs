@@ -26,6 +26,64 @@ pub const TEXT_PHOTO_MAX_BYTES: u64 = 30 * 1024 * 1024;
 /// No photo is decoded beyond this many pixels a side, so a crafted file cannot fill the memory.
 const DECODE_MAX_SIDE: u32 = 16_000;
 
+/// A photo larger than this is not redrawn just to tell the Write screen how small it would get.
+const SHRINK_PREVIEW_MAX_BYTES: u64 = 64 * 1024 * 1024;
+
+/// What the Write screen shows about a file that goes along with a message.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttachmentFile {
+    pub path: String,
+    pub name: String,
+    /// Bytes on disk; 0 when the file is missing.
+    pub size: u64,
+    /// Bytes it has after "Foto's kleiner maken" (C1); None when that leaves it as it is.
+    pub shrunk_size: Option<u64>,
+    /// The file is gone or cannot be read: sending would fail on it.
+    pub missing: bool,
+}
+
+/// Looks at one file to attach: its size, and for a large photo how small it would get. Only
+/// reads; a large photo is redrawn in memory, which takes a moment.
+pub fn attachment_file(path: &Path) -> AttachmentFile {
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "bijlage".into());
+    let shown = path.to_string_lossy().to_string();
+    let size = match std::fs::metadata(path) {
+        Ok(m) if m.is_file() => m.len(),
+        _ => return AttachmentFile { path: shown, name, size: 0, shrunk_size: None, missing: true },
+    };
+    let is_photo = matches!(mime_for(&name), "image/jpeg" | "image/png");
+    let shrunk_size = (is_photo && size > SHRINK_ABOVE_BYTES as u64 && size <= SHRINK_PREVIEW_MAX_BYTES)
+        .then(|| std::fs::read(path).ok())
+        .flatten()
+        .and_then(|bytes| shrink_photo(&bytes))
+        .map(|small| small.len() as u64);
+    AttachmentFile { path: shown, name, size, shrunk_size, missing: false }
+}
+
+/// A name for a file the phone's pick screen handed over as an address without a name
+/// (`content://…/image%3A1234`): the address's last part when that looks like a file name, else
+/// "bijlage-<n>" with the ending its first bytes call for. `index` counts from 0.
+pub fn picked_name(last_segment: &str, head: &[u8], index: usize) -> String {
+    let tail = last_segment.rsplit(['/', ':']).next().unwrap_or_default().trim();
+    let has_ending = tail.rsplit_once('.').is_some_and(|(stem, ext)| !stem.is_empty() && (1..=5).contains(&ext.len()));
+    if has_ending {
+        return crate::parse::safe_file_name(tail);
+    }
+    let ending = match image::guess_format(head).ok() {
+        Some(image::ImageFormat::Jpeg) => ".jpg",
+        Some(image::ImageFormat::Png) => ".png",
+        Some(image::ImageFormat::Gif) => ".gif",
+        Some(image::ImageFormat::WebP) => ".webp",
+        _ if head.starts_with(b"%PDF") => ".pdf",
+        _ if head.get(4..12).is_some_and(|b| b == b"ftypheic" || b == b"ftypheix" || b == b"ftypmif1") => ".heic",
+        _ if head.get(4..8).is_some_and(|b| b == b"ftyp") => ".mp4",
+        _ if head.starts_with(b"PK\x03\x04") => ".zip",
+        _ => "",
+    };
+    format!("bijlage-{}{ending}", index + 1)
+}
+
 #[derive(Debug, Clone)]
 pub struct Built {
     pub raw: Vec<u8>,
@@ -181,6 +239,18 @@ pub fn photo_for_text(bytes: &[u8]) -> Option<String> {
     }
     let jpeg = resized_jpeg(bytes, TEXT_PHOTO_LONG_SIDE)?;
     Some(format!("data:image/jpeg;base64,{}", b64.encode(jpeg)))
+}
+
+/// The same for a picture pasted into the text, which the screen hands over as base64. None
+/// when it is no base64, larger than `TEXT_PHOTO_MAX_BYTES`, or no photo this can read.
+pub fn pasted_photo_for_text(base64_data: &str) -> Option<String> {
+    use base64::Engine;
+    // Four characters hold three bytes: checked before decoding, so a huge paste is not unpacked.
+    if base64_data.len() as u64 / 4 * 3 > TEXT_PHOTO_MAX_BYTES {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(base64_data.trim()).ok()?;
+    photo_for_text(&bytes)
 }
 
 fn read_attachment(path: &Path, shrink: bool) -> Result<(Vec<u8>, String, String)> {
@@ -376,6 +446,12 @@ mod tests {
         assert_eq!((back.width(), back.height()), (1000, 667));
         assert!(photo_for_text(b"%PDF-1.4 geen foto").is_none());
 
+        // A pasted picture arrives as base64 and gets the same treatment.
+        let pasted = pasted_photo_for_text(&base64::engine::general_purpose::STANDARD.encode(&jpg)).expect("a pasted photo");
+        assert_eq!(pasted, url);
+        assert!(pasted_photo_for_text("geen base64 !!").is_none());
+        assert!(pasted_photo_for_text(&base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.4")).is_none());
+
         // See-through becomes white.
         let clear = image::RgbaImage::from_pixel(2400, 1200, image::Rgba([0, 0, 0, 0]));
         let mut png = Vec::new();
@@ -384,6 +460,41 @@ mod tests {
         let bytes = base64::engine::general_purpose::STANDARD.decode(url.strip_prefix("data:image/jpeg;base64,").unwrap()).unwrap();
         let px = image::load_from_memory(&bytes).unwrap().to_rgb8().get_pixel(10, 10).0;
         assert!(px.iter().all(|c| *c > 240), "{px:?}");
+    }
+
+    #[test]
+    fn a_file_to_attach_tells_its_size_and_what_shrinking_saves() {
+        let dir = tempfile::tempdir().unwrap();
+        let pdf = dir.path().join("brief.pdf");
+        std::fs::write(&pdf, vec![b'x'; 2_000_000]).unwrap();
+        let f = attachment_file(&pdf);
+        assert_eq!((f.name.as_str(), f.size, f.shrunk_size, f.missing), ("brief.pdf", 2_000_000, None, false));
+
+        let mut seed: u32 = 7;
+        let img = image::RgbImage::from_fn(2000, 1500, |_, _| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            image::Rgb([(seed >> 16) as u8, (seed >> 8) as u8, seed as u8])
+        });
+        let photo = dir.path().join("Vakantie.PNG");
+        img.save_with_format(&photo, image::ImageFormat::Png).unwrap();
+        let f = attachment_file(&photo);
+        let small = f.shrunk_size.expect("a large photo gets smaller");
+        assert!(f.size > SHRINK_ABOVE_BYTES as u64 && small < f.size, "{f:?}");
+        // The same bytes the send would make.
+        assert_eq!(small, shrink_photo(&std::fs::read(&photo).unwrap()).unwrap().len() as u64);
+
+        let gone = attachment_file(&dir.path().join("weg.jpg"));
+        assert!(gone.missing && gone.size == 0 && gone.name == "weg.jpg");
+        assert!(attachment_file(dir.path()).missing, "a folder is no attachment");
+    }
+
+    #[test]
+    fn a_picked_file_without_a_name_gets_one() {
+        assert_eq!(picked_name("primary:Download/Brief aan oma.pdf", b"%PDF-1.7", 0), "Brief aan oma.pdf");
+        assert_eq!(picked_name("image:1000012345", &[0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, b'J', b'F', b'I', b'F'], 0), "bijlage-1.jpg");
+        assert_eq!(picked_name("document:77", b"%PDF-1.4", 2), "bijlage-3.pdf");
+        assert_eq!(picked_name("", b"??", 1), "bijlage-2");
+        assert_eq!(picked_name("msf:12", b"\0\0\0\x18ftypheic", 0), "bijlage-1.heic");
     }
 
     #[test]

@@ -43,6 +43,21 @@ pub trait Sink: Send + Sync + 'static {
     fn new_mail(&self, account_id: &str, messages: Vec<MessageSummary>);
 }
 
+/// How long a provider's answer about its largest message is kept before it is asked again.
+const SEND_LIMIT_KEEP_SECS: i64 = 7 * 86_400;
+/// How long the Write screen waits for that answer.
+const SEND_LIMIT_WAIT: Duration = Duration::from_secs(8);
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct SendLimit {
+    bytes: Option<u64>,
+    at: i64,
+}
+
+fn send_limit_key(account_id: &str) -> String {
+    format!("send_limit:{account_id}")
+}
+
 pub struct Engine {
     pub store: Arc<Store>,
     pub secrets: Arc<Secrets>,
@@ -391,7 +406,14 @@ impl Engine {
         let account = self.store.account(&draft.account_id)?;
         let from = Addr::new(Some(account.display_name.as_str()), &account.send_from(draft.from_address.as_deref()));
         // Check the message can be built before promising it will go.
-        compose::build(&draft, &from, now())?;
+        let built = compose::build(&draft, &from, now())?;
+        // A message the provider will refuse for its size does not leave either: said now, with
+        // the text still on screen, instead of ten seconds later from Postvak UIT.
+        if let Some(limit) = self.known_send_limit(&account.id)
+            && built.raw.len() as u64 > limit
+        {
+            return Err(VemError::new(Code::SmtpCmd02).with_detail(format!("{} / {limit}", built.raw.len())));
+        }
         let delay = i64::from(self.store.settings()?.undo_send_seconds);
         let item = self.store.queue_send(&draft, now() + delay)?;
         if let Some(draft_id) = draft.id.as_deref().and_then(|d| d.parse::<i64>().ok())
@@ -402,6 +424,36 @@ impl Engine {
         self.outbox_changed();
         self.outbox_wake.notify_one();
         Ok(item)
+    }
+
+    /// The largest message this mailbox's provider takes, as last heard; None when unknown or
+    /// when the server names no limit.
+    pub fn known_send_limit(&self, account_id: &str) -> Option<u64> {
+        self.store.kv_get::<SendLimit>(&send_limit_key(account_id)).ok().flatten().and_then(|l| l.bytes)
+    }
+
+    /// The same, asked from the server when the last answer is older than a week: its EHLO
+    /// reply names the limit before any sign-in, so no password travels for this. Offline or a
+    /// server that does not answer: the last known answer.
+    pub async fn send_limit(&self, account_id: &str) -> Option<u64> {
+        let key = send_limit_key(account_id);
+        let cached = self.store.kv_get::<SendLimit>(&key).ok().flatten();
+        if let Some(l) = &cached
+            && now() - l.at < SEND_LIMIT_KEEP_SECS
+        {
+            return l.bytes;
+        }
+        let stale = cached.and_then(|l| l.bytes);
+        let Some(settings) = self.store.account(account_id).ok().and_then(|a| a.settings) else { return stale };
+        // No sign-in happens, so the password is not fetched: an empty one is never sent.
+        let cfg = Self::smtp_config(&settings, Auth::Password(String::new()), self.trust);
+        match tokio::time::timeout(SEND_LIMIT_WAIT, smtp::size_limit(&cfg)).await {
+            Ok(Ok(bytes)) => {
+                let _ = self.store.kv_set(&key, &SendLimit { bytes, at: now() });
+                bytes
+            }
+            _ => stale,
+        }
     }
 
     pub fn cancel_send(&self, outbox_id: &str) -> Result<Draft> {
@@ -593,5 +645,61 @@ impl Engine {
     pub fn idle_for_update(&self) -> bool {
         !self.store.is_sending().unwrap_or(true)
             && self.store.outbox().map(|o| o.is_empty()).unwrap_or(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::AccountKind;
+
+    struct NoSink;
+    impl Sink for NoSink {
+        fn mail_changed(&self, _: &str, _: Option<String>) {}
+        fn sync_state(&self, _: &str, _: bool, _: Option<VemError>) {}
+        fn outbox_changed(&self, _: Vec<OutboxItem>) {}
+        fn new_mail(&self, _: &str, _: Vec<MessageSummary>) {}
+    }
+
+    fn engine(dir: &std::path::Path) -> Arc<Engine> {
+        Engine::new(
+            Arc::new(Store::open(dir).unwrap()),
+            Arc::new(Secrets::new(dir)),
+            Arc::new(NoSink),
+            Trust::Platform,
+            AppFacts { version: "test".into(), os: "test".into() },
+        )
+    }
+
+    #[tokio::test]
+    async fn a_message_larger_than_the_provider_takes_does_not_leave() {
+        let dir = tempfile::tempdir().unwrap();
+        let e = engine(dir.path());
+        let account = e.store.add_account("Jan", "jan@x.nl", AccountKind::Imap, None).unwrap();
+        let draft = |body: String| Draft {
+            account_id: account.id.clone(),
+            to: vec![Addr::new(None, "oma@x.nl")],
+            subject: "Hoi".into(),
+            body_text: body,
+            ..Default::default()
+        };
+        // Nothing known about the provider yet: no limit, and none is asked without settings.
+        assert_eq!(e.known_send_limit(&account.id), None);
+        assert_eq!(e.send_limit(&account.id).await, None);
+        assert!(e.send(draft("x".repeat(5000))).is_ok());
+
+        // The provider said 2000 bytes: a larger message is refused at once, with both sizes.
+        e.store.kv_set(&send_limit_key(&account.id), &SendLimit { bytes: Some(2000), at: now() }).unwrap();
+        assert_eq!(e.send_limit(&account.id).await, Some(2000), "a fresh answer is not asked again");
+        let waiting = e.store.outbox().unwrap().len();
+        let err = e.send(draft("x".repeat(5000))).unwrap_err();
+        assert_eq!(err.code, "VEM-SMTP-CMD-02");
+        assert!(err.detail.unwrap().ends_with("/ 2000"));
+        assert_eq!(e.store.outbox().unwrap().len(), waiting, "nothing was put in Postvak UIT");
+        assert!(e.send(draft("kort".into())).is_ok());
+
+        // An old answer still counts while the provider cannot be asked.
+        e.store.kv_set(&send_limit_key(&account.id), &SendLimit { bytes: Some(2000), at: now() - 30 * 86_400 }).unwrap();
+        assert_eq!(e.send_limit(&account.id).await, Some(2000));
     }
 }

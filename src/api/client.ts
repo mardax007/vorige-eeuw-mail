@@ -51,6 +51,17 @@ export async function onEvent<E extends CoreEventName>(
   return (await mock()).events.on(name, handler);
 }
 
+/** Tauri's own name for files dropped on the window; its payload carries their paths. */
+const TAURI_DRAG_DROP = "tauri://drag-drop";
+
+/** Files dropped on the window, as paths. The phone has no such thing; nothing ever comes there. */
+export async function onFilesDropped(handler: (paths: string[]) => void): Promise<Unlisten> {
+  if (hasTauri()) {
+    return listen<{ paths?: string[] }>(TAURI_DRAG_DROP, (event) => handler(event.payload.paths ?? []));
+  }
+  return (await mock()).events.on("files:dropped", ({ paths }) => handler(paths));
+}
+
 /** Every command, one function each. Components call these through this object. */
 export const api = {
   appInfo: () => call("app_info", undefined),
@@ -115,7 +126,10 @@ export const api = {
   cancelSend: (outboxId: string) => call("cancel_send", { outboxId }),
   listOutbox: () => call("list_outbox", undefined),
   pickAttachments: () => call("pick_attachments", undefined),
+  attachmentInfo: (paths: string[]) => call("attachment_info", { paths }),
+  sendSizeLimit: (accountId: string) => call("send_size_limit", { accountId }),
   pickTextPhoto: (filterName: string) => call("pick_text_photo", { filterName }),
+  pasteTextPhoto: (data: string) => call("paste_text_photo", { data }),
   openAttachment: (messageId: string, attachmentId: string) =>
     call("open_attachment", { messageId, attachmentId }),
   saveAttachment: (messageId: string, attachmentId: string) =>

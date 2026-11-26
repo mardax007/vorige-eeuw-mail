@@ -1,12 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type MouseEvent } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type MouseEvent, type Ref } from "react";
 import { api } from "../../api/client";
 import { t, type MessageKey } from "../../i18n";
-import { editorText, hasFormatting } from "./richText";
+import { editorText, hasFormatting, swapSignature } from "./richText";
 
 /** What the editor holds: always the plain text, and the HTML only when it has formatting. */
 export interface EditorBody {
   text: string;
   html: string | null;
+}
+
+/** What the Write screen can ask of the editor. */
+export interface RichEditorHandle {
+  /** Puts the cursor at the very start of the text (a reply is written above the quoted mail). */
+  focusStart: () => void;
+  /** Swaps one mailbox's signature for another's; see `swapSignature`. */
+  swapSignature: (oldSignature: string, newSignature: string) => void;
 }
 
 interface RichEditorProps {
@@ -16,6 +24,7 @@ interface RichEditorProps {
   initialHtml: string;
   onChange: (body: EditorBody) => void;
   onError: (e: unknown) => void;
+  handleRef?: Ref<RichEditorHandle>;
 }
 
 type Toggle = "bold" | "italic" | "underline" | "insertUnorderedList";
@@ -76,11 +85,21 @@ function insertAtCursor(node: Node): void {
   sel.addRange(range);
 }
 
+/** A file's bytes as base64, without the "data:…;base64," in front. */
+function fileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error("read"));
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Keeps the cursor in the text when a toolbar button is pressed. */
 const keepCursor = (e: MouseEvent) => e.preventDefault();
 
 /** The message text with a small toolbar (decision 33): formatting, colour and photos in the text. */
-export function RichEditor({ id, label, initialHtml, onChange, onError }: RichEditorProps) {
+export function RichEditor({ id, label, initialHtml, onChange, onError, handleRef }: RichEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const saved = useRef<Range | null>(null);
   const [first] = useState(initialHtml);
@@ -114,6 +133,28 @@ export function RichEditor({ id, label, initialHtml, onChange, onError }: RichEd
     onChange({ text: editorText(el), html: hasFormatting(el) ? el.innerHTML : null });
   };
 
+  useImperativeHandle(handleRef, () => ({
+    focusStart: () => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(true);
+      const sel = document.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      saved.current = range.cloneRange();
+    },
+    swapSignature: (oldSignature, newSignature) => {
+      const el = editorRef.current;
+      if (!el || !swapSignature(el, oldSignature, newSignature)) return;
+      // The lines the cursor stood in may be gone.
+      saved.current = null;
+      emit();
+    },
+  }));
+
   const restoreCursor = () => {
     const el = editorRef.current;
     if (!el) return;
@@ -137,13 +178,42 @@ export function RichEditor({ id, label, initialHtml, onChange, onError }: RichEd
     readState();
   };
 
-  // Pasted text comes in as plain text: no outside formatting, scripts or pictures get in.
+  const insertPhoto = (dataUrl: string) => {
+    restoreCursor();
+    if (!run("insertImage", dataUrl)) {
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      insertAtCursor(img);
+    }
+    emit();
+  };
+
+  // A pasted picture (a screenshot, a copied photo) goes the way of "Foto in de tekst": the core
+  // redraws it smaller, so only a picture the core made itself ends up in the text.
+  const pastePhoto = async (file: File) => {
+    setProblem(null);
+    try {
+      const data = await fileAsBase64(file);
+      const pasted = await api.pasteTextPhoto(data);
+      if (pasted.dataUrl) insertPhoto(pasted.dataUrl);
+      else setProblem(t("compose.photoNotUsable"));
+    } catch (e: unknown) {
+      onError(e);
+    }
+  };
+
+  // Pasted text comes in as plain text: no outside formatting, scripts or links get in. Where
+  // the clipboard holds words and a picture of them (a copied table), the words are taken.
   const handlePaste = (e: ClipboardEvent) => {
     e.preventDefault();
     const text = e.clipboardData.getData("text/plain");
-    if (!text) return;
-    if (!run("insertText", text)) insertAtCursor(document.createTextNode(text));
-    emit();
+    if (text) {
+      if (!run("insertText", text)) insertAtCursor(document.createTextNode(text));
+      emit();
+      return;
+    }
+    const picture = Array.from(e.clipboardData.files ?? []).find((f) => f.type.startsWith("image/"));
+    if (picture) void pastePhoto(picture);
   };
 
   const addPhoto = async () => {
@@ -155,13 +225,7 @@ export function RichEditor({ id, label, initialHtml, onChange, onError }: RichEd
         setProblem(t("compose.photoNotUsable"));
         return;
       }
-      restoreCursor();
-      if (!run("insertImage", picked.dataUrl)) {
-        const img = document.createElement("img");
-        img.src = picked.dataUrl;
-        insertAtCursor(img);
-      }
-      emit();
+      insertPhoto(picked.dataUrl);
     } catch (e: unknown) {
       onError(e);
     }

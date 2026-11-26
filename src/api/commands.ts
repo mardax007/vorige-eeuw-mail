@@ -4,6 +4,7 @@
 import type {
   Account,
   AppInfo,
+  AttachmentFile,
   BackupInfo,
   UpdateOffer,
   Contact,
@@ -105,7 +106,13 @@ export interface CommandMap {
   cancel_send: { args: { outboxId: string }; result: Draft };
   list_outbox: { args: NoArgs; result: OutboxItem[] };
   pick_attachments: { args: NoArgs; result: string[] };
+  /** Size, what "Foto's kleiner maken" saves, and whether each file is still there. Only reads. */
+  attachment_info: { args: { paths: string[] }; result: AttachmentFile[] };
+  /** The largest message the mailbox's provider takes, in bytes; null when it names none. */
+  send_size_limit: { args: { accountId: string }; result: number | null };
   pick_text_photo: { args: { filterName: string }; result: TextPhoto | null };
+  /** A picture pasted into the text, as base64: made smaller like a picked photo. */
+  paste_text_photo: { args: { data: string }; result: TextPhoto };
   open_attachment: { args: { messageId: string; attachmentId: string }; result: void };
   /** False when the user closed the save dialog without choosing a place. */
   save_attachment: { args: { messageId: string; attachmentId: string }; result: boolean };

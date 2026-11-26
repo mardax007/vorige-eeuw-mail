@@ -1,17 +1,20 @@
-import { useCallback, useRef, useState } from "react";
-import { api } from "../../api/client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, onFilesDropped } from "../../api/client";
 import { toVemError } from "../../api/errors";
-import type { Account, Draft, VemError } from "../../api/types";
+import type { Account, AttachmentFile, Draft, VemError } from "../../api/types";
 import { t } from "../../i18n";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { ErrorBox } from "../common/ErrorBox";
+import { Icon } from "../common/Icon";
 import { useBackStep } from "../common/useBackStep";
-import { fileName } from "../format";
+import { formatBytes } from "../format";
 import { mailAccounts } from "../folders";
 import { useApp } from "../state/AppContext";
 import { AddressField } from "./AddressField";
-import { RichEditor } from "./RichEditor";
+import { AttachmentList } from "./AttachmentList";
+import { RichEditor, type RichEditorHandle } from "./RichEditor";
 import { formatAddressList, parseAddressList } from "./address";
+import { mentionsAttachment, messageSize, shrinkable } from "./attachments";
 import { textToHtml } from "./richText";
 import { AUTOSAVE_MS, useAutosave } from "./useAutosave";
 
@@ -98,13 +101,52 @@ export function addressProblem(fields: Pick<Fields, AddressFieldName>): FieldPro
   return null;
 }
 
+/**
+ * What is known about the files that go along: size, what shrinking saves, whether each is still
+ * there. Asked once per file; a large photo takes a moment, and its row shows the name meanwhile.
+ */
+function useAttachmentFiles(paths: readonly string[]): Readonly<Record<string, AttachmentFile>> {
+  const [files, setFiles] = useState<Record<string, AttachmentFile>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = paths.filter((p) => !asked.current.has(p));
+    if (fresh.length === 0) return;
+    fresh.forEach((p) => asked.current.add(p));
+    api
+      .attachmentInfo(fresh)
+      .then((list) => setFiles((known) => ({ ...known, ...Object.fromEntries(list.map((f) => [f.path, f])) })))
+      // The sizes are an extra: without them the files still go along, and a file that cannot be
+      // read is said by the send itself.
+      .catch(() => fresh.forEach((p) => asked.current.delete(p)));
+  }, [paths]);
+  return files;
+}
+
+/** The largest message the mailbox's provider takes; null while unknown or when it names none. */
+function useSendLimit(accountId: string, isNeeded: boolean): number | null {
+  const [limits, setLimits] = useState<Record<string, number | null>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isNeeded || accountId === "" || asked.current.has(accountId)) return;
+    asked.current.add(accountId);
+    api
+      .sendSizeLimit(accountId)
+      .then((limit) => setLimits((known) => ({ ...known, [accountId]: limit })))
+      // No answer means no warning beforehand; a message that is too big is still refused and said.
+      .catch(() => asked.current.delete(accountId));
+  }, [accountId, isNeeded]);
+  return limits[accountId] ?? null;
+}
+
+type SendQuestion = "noAttachment" | "many";
+
 function recipientCountOf(fields: Pick<Fields, AddressFieldName>): number {
   return (["to", "cc", "bcc"] as const).reduce((n, field) => n + parseAddressList(fields[field]).addresses.length, 0);
 }
 
 /** "Nieuwe e-mail": write, attach, send. The text is kept in Concepten all along. */
 export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: ComposeViewProps) {
-  const { accounts, startSend, go, showError } = useApp();
+  const { accounts, appInfo, startSend, go, compose, showError, showUndo } = useApp();
   const [fields, setFields] = useState<Fields>(() => fieldsOf(initial));
   // A ref as well as state: a save right after another must reuse the id the first one got.
   const draftId = useRef<string | null>(initial.id ?? null);
@@ -115,7 +157,8 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   const [error, setError] = useState<VemError | null>(null);
   const [isSavedNoteShown, setIsSavedNoteShown] = useState(false);
   const [isCloseRefused, setIsCloseRefused] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [question, setQuestion] = useState<SendQuestion | null>(null);
+  const [isAttachProblemShown, setIsAttachProblemShown] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const isSendingRef = useRef(false);
   const isClosing = useRef(false);
@@ -124,9 +167,23 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   const toRef = useRef<HTMLInputElement>(null);
   const ccRef = useRef<HTMLInputElement>(null);
   const bccRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<RichEditorHandle>(null);
+  const attachProblemRef = useRef<HTMLParagraphElement>(null);
   const [initialHtml] = useState(() => initial.bodyHtml ?? textToHtml(initial.bodyText));
   const mail = mailAccounts(accounts);
   const senders = senderChoices(mail);
+  const files = useAttachmentFiles(fields.attachments);
+  const sendLimit = useSendLimit(fields.accountId, fields.attachments.length > 0 || fields.bodyHtml !== null);
+  const isPhone = appInfo?.isPhone ?? false;
+
+  // The cursor starts where the writing starts: at Aan for a new message, in the text for a
+  // reply. Not on a phone, where that would raise the keyboard over half the screen at once.
+  useEffect(() => {
+    if (isPhone) return;
+    if (initial.to.length === 0) toRef.current?.focus();
+    else editorRef.current?.focusStart();
+    // Once, when the screen opens: a later change of the fields must not move the cursor.
+  }, []);
 
   const update = (patch: Partial<Fields>) => {
     setFields((f) => ({ ...f, ...patch }));
@@ -134,6 +191,40 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
     // A problem under a field goes away as soon as that field is changed.
     setProblem((p) => (p && p.field in patch ? null : p));
   };
+
+  // Files dropped on the window (Windows) go along as attachments.
+  const addPaths = useCallback((paths: readonly string[]) => {
+    if (paths.length === 0) return;
+    setFields((f) => {
+      const fresh = paths.filter((p, i) => !f.attachments.includes(p) && paths.indexOf(p) === i);
+      return fresh.length === 0 ? f : { ...f, attachments: [...f.attachments, ...fresh] };
+    });
+    setVersion((v) => v + 1);
+  }, []);
+  useEffect(() => {
+    let isOver = false;
+    let stop: (() => void) | undefined;
+    void onFilesDropped(addPaths).then((unlisten) => {
+      if (isOver) unlisten();
+      else stop = unlisten;
+    });
+    return () => {
+      isOver = true;
+      stop?.();
+    };
+  }, [addPaths]);
+
+  // What stops the message from going because of its files: one that is gone, or more than the
+  // provider takes (docs/phases/2b-send.md, task 4).
+  const known = fields.attachments.flatMap((p) => (files[p] ? [files[p]] : []));
+  const missing = known.find((f) => f.missing);
+  const size = messageSize(known, fields.shrinkPhotos, { text: fields.body, html: fields.bodyHtml });
+  const isTooBig = sendLimit !== null && size > sendLimit;
+  const canShrinkMore = !fields.shrinkPhotos && shrinkable(known).length > 0;
+  const tooBigText = isTooBig
+    ? t(canShrinkMore ? "compose.tooBigShrink" : "compose.tooBig", { size: formatBytes(size), limit: formatBytes(sendLimit) })
+    : null;
+  const attachProblem = isAttachProblemShown && missing ? t("compose.missingStops", { name: missing.name }) : tooBigText;
 
   const buildDraft = useCallback(
     (id: string | null): Draft => ({
@@ -197,15 +288,40 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
 
   const addAttachments = async () => {
     try {
-      const paths = await api.pickAttachments();
-      if (paths.length > 0) update({ attachments: [...fields.attachments, ...paths] });
+      addPaths(await api.pickAttachments());
     } catch (e: unknown) {
       setError(toVemError(e));
     }
   };
 
+  // Weggooien: the message leaves Concepten and the screen closes. The bar at the bottom brings
+  // it back, as with Verwijderen (docs/screens.md, "Mistakes"): no "are you sure?".
+  const handleDiscard = async () => {
+    if (isClosing.current || isSendingRef.current) return;
+    isClosing.current = true;
+    autosave.stop();
+    // A save that is still running must end first, or it would put the message back.
+    await autosave.flush();
+    const thrown = buildDraft(null);
+    try {
+      if (draftId.current) await api.deleteDraft(draftId.current);
+    } catch (e: unknown) {
+      autosave.resume();
+      isClosing.current = false;
+      setError(toVemError(e));
+      return;
+    }
+    if (hasContent || draftId.current) {
+      showUndo(t("undo.discarded"), async () => {
+        const id = await api.saveDraft(thrown);
+        compose({ ...thrown, id });
+      });
+    }
+    onClose();
+  };
+
   const send = async () => {
-    setIsConfirming(false);
+    setQuestion(null);
     if (isSendingRef.current) return;
     isSendingRef.current = true;
     setIsSending(true);
@@ -230,16 +346,36 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
     }
   };
 
-  const handleSend = () => {
+  /** Versturen. `answered` holds the questions the user already said yes to. */
+  const handleSend = (answered: readonly SendQuestion[] = []) => {
     if (isSendingRef.current) return;
+    setQuestion(null);
     const found = addressProblem(fields);
     setProblem(found);
     if (found) {
       ({ to: toRef, cc: ccRef, bcc: bccRef })[found.field].current?.focus();
       return;
     }
-    if (recipientCountOf(fields) > MANY_RECIPIENTS) return setIsConfirming(true);
+    if (missing || isTooBig) {
+      setIsAttachProblemShown(true);
+      requestAnimationFrame(() => attachProblemRef.current?.focus());
+      return;
+    }
+    // The text speaks of an attachment and there is none: the most common slip of all.
+    const hasNothingAttached = fields.attachments.length === 0 && !(fields.bodyHtml ?? "").includes("<img");
+    if (!answered.includes("noAttachment") && hasNothingAttached && mentionsAttachment(fields.body)) {
+      return setQuestion("noAttachment");
+    }
+    if (!answered.includes("many") && recipientCountOf(fields) > MANY_RECIPIENTS) return setQuestion("many");
     void send();
+  };
+
+  const handleFrom = (picked: Sender) => {
+    const before = mail.find((a) => a.id === fields.accountId)?.signature ?? "";
+    const after = mail.find((a) => a.id === picked.accountId)?.signature ?? "";
+    update({ accountId: picked.accountId, fromAddress: picked.fromAddress });
+    // Each mailbox has its own signature (C6): the text gets the one of the mailbox it goes from.
+    if (picked.accountId !== fields.accountId) editorRef.current?.swapSignature(before, after);
   };
 
   const recipientCount = recipientCountOf(fields);
@@ -254,7 +390,8 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
           {isSavedNoteShown ? t("compose.saved") : ""}
         </p>
         <div className="button-row">
-          <button type="button" className="primary" disabled={isSending} onClick={handleSend}>
+          <button type="button" className="primary" disabled={isSending} onClick={() => handleSend()}>
+            <Icon name="sent" />
             {t("compose.send")}
           </button>
           <button type="button" disabled={isSending} onClick={handleClose}>{t("compose.close")}</button>
@@ -270,7 +407,7 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
             value={senderValue(fields.accountId, fields.fromAddress)}
             onChange={(e) => {
               const picked = senders.find((s) => s.value === e.target.value);
-              if (picked) update({ accountId: picked.accountId, fromAddress: picked.fromAddress });
+              if (picked) handleFrom(picked);
             }}
           >
             {senders.map((s) => (
@@ -335,36 +472,31 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
         initialHtml={initialHtml}
         onChange={({ text, html }) => update({ body: text, bodyHtml: html })}
         onError={(e) => setError(toVemError(e))}
+        handleRef={editorRef}
       />
-      <div className="compose-attachments">
-        <button type="button" onClick={addAttachments}>{t("compose.attach")}</button>
-        <label className="check-row">
-          <input type="checkbox" checked={fields.shrinkPhotos} onChange={(e) => update({ shrinkPhotos: e.target.checked })} />
-          {t("compose.shrinkPhotos")}
-        </label>
-        {fields.attachments.length > 0 && (
-          <ul>
-            {fields.attachments.map((path, i) => (
-              <li key={`${path}-${i}`} className="attachment-row">
-                <span>{fileName(path)}</span>
-                <button
-                  type="button"
-                  aria-label={t("compose.removeAttachmentNamed", { name: fileName(path) })}
-                  onClick={() => update({ attachments: fields.attachments.filter((_, j) => j !== i) })}
-                >
-                  {t("compose.removeAttachment")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+      <AttachmentList
+        paths={fields.attachments}
+        files={files}
+        shrinkPhotos={fields.shrinkPhotos}
+        problem={attachProblem}
+        problemRef={attachProblemRef}
+        onAdd={() => void addAttachments()}
+        onRemove={(index) => update({ attachments: fields.attachments.filter((_, j) => j !== index) })}
+        onShrinkChange={(shrinkPhotos) => update({ shrinkPhotos })}
+      />
+      {/* At the end of the sheet, away from Versturen and Sluiten, so it is not pressed by mistake. */}
+      <div className="button-row compose-end">
+        <button type="button" className="quiet" disabled={isSending} onClick={() => void handleDiscard()}>
+          <Icon name="trash" />
+          {t("compose.discard")}
+        </button>
       </div>
-      {isConfirming && (
+      {question && (
         <ConfirmDialog
-          text={t("compose.manyConfirm", { count: recipientCount })}
+          text={question === "many" ? t("compose.manyConfirm", { count: recipientCount }) : t("compose.noAttachmentConfirm")}
           confirmLabel={t("compose.manyYes")}
-          onConfirm={() => void send()}
-          onCancel={() => setIsConfirming(false)}
+          onConfirm={() => handleSend(question === "many" ? ["noAttachment", "many"] : ["noAttachment"])}
+          onCancel={() => setQuestion(null)}
         />
       )}
     </section>

@@ -61,3 +61,16 @@ export function replaceLastToken(text: string, addr: Addr): string {
   const head = cut >= 0 ? `${text.slice(0, cut + 1)} ` : "";
   return `${head}${formatAddr(addr)}, `;
 }
+
+/**
+ * Adds an address to the list, or takes it out when it is in already (the contact picker).
+ * What was half typed stays as it is.
+ */
+export function toggleAddress(text: string, addr: Addr): string {
+  const parts = splitList(text);
+  const email = addr.email.toLowerCase();
+  const isSame = (part: string) => parseAddressList(part).addresses.some((a) => a.email.toLowerCase() === email);
+  const kept = parts.filter((part) => !isSame(part));
+  const next = kept.length < parts.length ? kept : [...parts, formatAddr(addr)];
+  return next.length === 0 ? "" : `${next.join(", ")}, `;
+}

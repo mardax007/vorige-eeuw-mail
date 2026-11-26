@@ -191,12 +191,86 @@ legend {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 12px;
 }
 
 .compose-attachments ul {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+
+/* One file: its name, its size, Weghalen. The name takes the room and may break. */
+.compose-attachments .attachment-row {
+  padding: 4px 0 4px 12px;
+  margin-bottom: 4px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius);
+}
+
+.attachment-name {
+  flex: 1;
+  min-width: 8em;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.attachment-size,
+.attachment-total {
+  color: var(--ink-soft);
+}
+
+.attachment-total {
+  margin: 0;
+}
+
+.attachment-missing {
+  flex-basis: 100%;
+  margin: 0 12px 6px 0;
+}
+
+.shrink-choice .hint {
+  margin: 0 0 4px 36px;
+}
+
+/* Weggooien: the last thing on the sheet, with a line above it. */
+.compose-end {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-quiet);
+}
+
+/* A field's word on the left, "Contactpersonen" on the right of the same line. */
+.field-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-head button {
+  font-weight: 400;
+}
+
+.contact-picker .pick-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 16em;
+  overflow-y: auto;
+  border: 1px solid var(--line-quiet);
+  border-radius: var(--radius);
+}
+
+.contact-picker .pick-list button {
+  border-radius: 0;
+  flex-wrap: wrap;
+}
+
+.pick-mark {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 /* Settings */

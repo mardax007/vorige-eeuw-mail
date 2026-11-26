@@ -37,6 +37,19 @@ impl Reply {
     fn mentions(&self, word: &str) -> bool {
         self.raw.to_ascii_uppercase().contains(word)
     }
+    /// The largest message the server takes, from the `SIZE` line of its EHLO reply (RFC 1870).
+    /// None when it names no limit; `SIZE 0` means "no fixed limit".
+    fn size_limit(&self) -> Option<u64> {
+        self.raw
+            .lines()
+            .filter_map(|l| l.get(4..))
+            .filter_map(|rest| {
+                let mut words = rest.split_ascii_whitespace();
+                words.next().filter(|w| w.eq_ignore_ascii_case("SIZE"))?;
+                words.next()?.parse::<u64>().ok()
+            })
+            .find(|n| *n > 0)
+    }
 }
 
 struct Conn<S> {
@@ -278,10 +291,60 @@ pub async fn check_login(cfg: &SmtpConfig) -> Result<()> {
     }
 }
 
+/// The largest message the server says it takes, asked without signing in: connect, EHLO, QUIT.
+/// None when the server names no limit. With STARTTLS the answer is read after the upgrade.
+pub async fn size_limit(cfg: &SmtpConfig) -> Result<Option<u64>> {
+    let tcp = net::tcp(&cfg.host, cfg.port, Proto::Smtp).await?;
+    async fn finish<S: AsyncRead + AsyncWrite + Unpin>(mut c: Conn<S>, greeted: bool) -> Result<Option<u64>> {
+        if !greeted {
+            let g = c.reply().await?;
+            if g.code != 220 {
+                return Err(VemError::new(Code::SmtpConnect01).with_reply(g.raw));
+            }
+        }
+        let ehlo = c.ehlo().await?;
+        let _ = c.send("QUIT").await;
+        Ok(ehlo.size_limit())
+    }
+    match cfg.security {
+        Security::Tls => {
+            let tls = net::upgrade(tcp, &cfg.host, cfg.trust, Proto::Smtp).await?;
+            finish(Conn { io: BufReader::new(tls), host: cfg.host.clone() }, false).await
+        }
+        Security::Starttls => {
+            let mut plain = Conn { io: BufReader::new(tcp), host: cfg.host.clone() };
+            let g = plain.reply().await?;
+            if g.code != 220 {
+                return Err(VemError::new(Code::SmtpConnect01).with_reply(g.raw));
+            }
+            let ehlo = plain.ehlo().await?;
+            if !ehlo.has("STARTTLS") {
+                return Err(VemError::new(Code::SmtpTls02).with_detail(cfg.host.clone()));
+            }
+            let r = plain.send("STARTTLS").await?;
+            if r.code != 220 {
+                return Err(VemError::new(Code::SmtpTls02).with_reply(r.raw));
+            }
+            let tls = net::upgrade(plain.io.into_inner(), &cfg.host, cfg.trust, Proto::Smtp).await?;
+            finish(Conn { io: BufReader::new(tls), host: cfg.host.clone() }, true).await
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use tokio::io::duplex;
+
+    #[test]
+    fn the_size_limit_is_read_from_the_ehlo_reply() {
+        let reply = |raw: &str| Reply { code: 250, raw: raw.into() };
+        assert_eq!(reply("250-mail.solcon.nl\r\n250-SIZE 52428800\r\n250 AUTH PLAIN").size_limit(), Some(52_428_800));
+        assert_eq!(reply("250-x\r\n250 size 1000").size_limit(), Some(1000));
+        assert_eq!(reply("250-x\r\n250-SIZE 0\r\n250 OK").size_limit(), None, "0 is no fixed limit");
+        assert_eq!(reply("250-x\r\n250-SIZE\r\n250 AUTH PLAIN").size_limit(), None);
+        assert_eq!(reply("250-x says SIZE 5\r\n250 8BITMIME").size_limit(), None, "only a line that starts with SIZE");
+    }
 
     #[test]
     fn dot_stuffing() {

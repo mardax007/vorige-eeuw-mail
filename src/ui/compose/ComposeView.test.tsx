@@ -39,7 +39,9 @@ describe("ComposeView", () => {
     expect(screen.getByLabelText("Onderwerp")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Versturen" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Bijlage toevoegen" })).toBeTruthy();
-    expect(screen.getByLabelText("Foto's kleiner maken")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Weggooien" })).toBeTruthy();
+    // "Foto's kleiner maken" is asked only once a large photo is attached (ComposeComplete.test.tsx).
+    expect(screen.queryByLabelText("Foto's kleiner maken")).toBeNull();
     expect(screen.queryByLabelText("CC")).toBeNull();
     await user.click(screen.getByRole("button", { name: "CC toevoegen" }));
     expect(screen.getByLabelText("CC")).toBeTruthy();

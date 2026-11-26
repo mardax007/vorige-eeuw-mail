@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { api } from "../../api/client";
 import type { Addr, Contact } from "../../api/types";
 import { t } from "../../i18n";
+import { Icon } from "../common/Icon";
 import { formatAddr } from "../format";
-import { lastToken, replaceLastToken } from "./address";
+import { ContactPicker } from "./ContactPicker";
+import { lastToken, parseAddressList, replaceLastToken, toggleAddress } from "./address";
 
 export const SUGGEST_DEBOUNCE_MS = 150;
 const MAX_SUGGESTIONS = 6;
@@ -30,10 +32,16 @@ function suggestionsFrom(contacts: readonly Contact[], typed: string): Addr[] {
     .slice(0, MAX_SUGGESTIONS);
 }
 
-/** An address box that suggests contacts while typing. */
+/**
+ * An address box that suggests contacts while typing (arrow keys walk the suggestions), with a
+ * "Contactpersonen" button for picking people from the address book without typing.
+ */
 export function AddressField({ id, label, value, onChange, problem = null, hint, inputRef }: AddressFieldProps) {
   const [suggestions, setSuggestions] = useState<Addr[]>([]);
+  const [isPicking, setIsPicking] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pickButtonRef = useRef<HTMLButtonElement>(null);
   const typed = lastToken(value);
   const problemId = `${id}-problem`;
   const hintId = `${id}-hint`;
@@ -69,6 +77,25 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   };
 
+  const focusInput = () => document.getElementById(id)?.focus();
+  const suggestionButtons = () => Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+
+  // Arrow down from the box goes into the suggestions; up from the first one goes back.
+  const handleListKey = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const buttons = suggestionButtons();
+    const at = buttons.findIndex((b) => b === document.activeElement);
+    e.preventDefault();
+    if (e.key === "ArrowDown") buttons[Math.min(at + 1, buttons.length - 1)]?.focus();
+    else if (at <= 0) focusInput();
+    else buttons[at - 1].focus();
+  };
+
+  const closePicker = () => {
+    setIsPicking(false);
+    requestAnimationFrame(() => pickButtonRef.current?.focus());
+  };
+
   return (
     <div
       className="form-row"
@@ -78,7 +105,23 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
         if (!rowRef.current?.contains(e.relatedTarget as Node | null)) setSuggestions([]);
       }}
     >
-      <label htmlFor={id}>{label}</label>
+      <div className="field-head">
+        <label htmlFor={id}>{label}</label>
+        <button
+          type="button"
+          ref={pickButtonRef}
+          className="quiet"
+          aria-expanded={isPicking}
+          aria-label={t("compose.pickFor", { field: label })}
+          onClick={() => {
+            setSuggestions([]);
+            setIsPicking((v) => !v);
+          }}
+        >
+          <Icon name="contacts" />
+          {t("nav.contacts")}
+        </button>
+      </div>
       <input
         id={id}
         ref={inputRef}
@@ -97,6 +140,10 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
             e.stopPropagation();
             setSuggestions([]);
           }
+          if (e.key === "ArrowDown" && suggestions.length > 0) {
+            e.preventDefault();
+            suggestionButtons()[0]?.focus();
+          }
         }}
       />
       {hint && (
@@ -110,7 +157,20 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
         </p>
       )}
       {suggestions.length > 0 && (
-        <ul className="suggestions" aria-label={t("compose.suggestions")}>
+        <ul
+          className="suggestions"
+          ref={listRef}
+          aria-label={t("compose.suggestions")}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setSuggestions([]);
+              focusInput();
+              return;
+            }
+            handleListKey(e);
+          }}
+        >
           {suggestions.map((a) => (
             <li key={a.email}>
               <button type="button" onClick={() => pick(a)}>
@@ -119,6 +179,14 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
             </li>
           ))}
         </ul>
+      )}
+      {isPicking && (
+        <ContactPicker
+          fieldLabel={label}
+          chosen={new Set(parseAddressList(value).addresses.map((a) => a.email.toLowerCase()))}
+          onToggle={(addr) => onChange(toggleAddress(value, addr))}
+          onClose={closePicker}
+        />
       )}
     </div>
   );
