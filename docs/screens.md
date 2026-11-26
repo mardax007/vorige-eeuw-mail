@@ -62,8 +62,8 @@ recognise, and leave out what makes Outlook hard.
   or "Send/Receive groups".
 - Technical words on any normal screen: IMAP, SMTP, server, port, SSL, sync, cache, OAuth. Those may
   appear only in error details and in the help report.
-- Settings pages full of options. The few settings there are (text size, signature, notifications on
-  or off, accounts) fit on one page.
+- Settings pages full of options. The few settings there are (text size, light or dark, signature,
+  notifications on or off, accounts) fit on one page.
 
 ## Rules
 
@@ -101,6 +101,17 @@ recognise, and leave out what makes Outlook hard.
   "Schuin", "Onderstreept", "Opsomming", "Grote letters", a "Kleur" list with four named colours,
   and "Foto in de tekst". Pasted text loses its formatting. A message without formatting goes as
   plain text only. The subject and the text are spell-checked in Dutch.
+- Write, the rest (decision 35): each attachment shows its name and size ("4,2 MB, wordt 380 kB"
+  when it is made smaller), several show "Samen …". "Foto's kleiner maken" appears only when a
+  large photo is attached, with what it saves. A message too big for the provider gets one
+  sentence under the files, at once, and Versturen points at it instead of sending. "Weggooien" is
+  the last button on the sheet, away from Versturen and Sluiten. "Contactpersonen" stands on the
+  line of Aan, CC and BCC and opens a list to pick from; a press adds, a second press takes out.
+  The cursor starts at Aan, or in the text for a reply. A pasted picture goes into the text like
+  "Foto in de tekst"; pasted text still loses its formatting.
+- The dark look (decision 36): chosen under Instellingen > Weergave, never by itself. The same
+  parts, sizes and words; only colours change, and every text keeps 7:1. A mail with colours of
+  its own, the sheet to write on and a print stay white.
 - Imported old mail shows as its own clearly named group (for example "Oude mail uit Outlook"), not
   mixed invisibly into Postvak IN.
 - Search is one box at the top ("Zoeken"). As soon as something is typed, a line right under the box
@@ -124,7 +135,9 @@ recognise, and leave out what makes Outlook hard.
 - Verwijderen moves to Verwijderde items and shows an "Ongedaan maken" bar for about ten seconds. No
   "are you sure?" dialog.
 - Ask for confirmation only for what cannot be undone: emptying Verwijderde items, removing an
-  account, sending to more than about ten people.
+  account, sending to more than about ten people, sending a message whose text speaks of an
+  attachment while none is attached (decision 35). Weggooien on the Write screen asks nothing: the
+  "Ongedaan maken" bar brings the message back.
 - A message being written is never lost: closing the window keeps it in Concepten.
 
 **Safety**
@@ -135,7 +148,9 @@ recognise, and leave out what makes Outlook hard.
 - Warn, calmly and in one sentence, when:
   - a link's visible text shows one web address and the link goes to another;
   - the sender's name matches a known contact but the address does not;
-  - the first message from a new sender mentions money, a bank, a password or urgency.
+  - the first message from a new sender mentions money, a bank or a password. "New" is strict
+    (decision 37): not in Contactpersonen, no other mail from that address in any mailbox, a
+    message of the last 30 days, and never a newsletter or list mail.
   Thunderbird's link warning fires on harmless marketing mail; keep ours narrow so people do not learn
   to ignore it.
 - Do not judge a message by an `Authentication-Results` header unless it carries the user's own

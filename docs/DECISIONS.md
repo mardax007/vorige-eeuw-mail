@@ -201,9 +201,66 @@ one by itself.
   like a part of the search): the joined switch is gone; a line under the box, "Zoeken in:" with
   round choices that name the real places, shows as soon as something is typed (`docs/screens.md`).
 
+- **Decision 35, the Write screen complete (Martijn, 23 November 2026: "maak de mail schrijver
+  feature complete").** Two things: what `phases/2b-send.md` task 4 asked for and was not built,
+  and what a mail writer has that ours lacked. Martijn named no list, so the second part is Claude
+  Code's reading; he may strike any of it.
+  - **From task 4.** Every attachment shows its size, several show their total. "Foto's kleiner
+    maken" is asked only when a large photo is attached, with what it saves (C1 said "one question
+    when attaching big photos"; it was a tick box that always stood there). A message larger than
+    the provider takes is stopped before it leaves: the Write screen warns as soon as the files
+    make it too big and Versturen then points at the warning; the core checks the built message
+    once more against the exact number. The limit is the `SIZE` line of the provider's own EHLO
+    reply, asked without signing in (connect, EHLO, QUIT), kept a week per mailbox. A provider
+    that names no limit gives no warning; its refusal still shows as `VEM-SMTP-CMD-02`.
+  - **Added.** "Weggooien" at the end of the sheet, away from Versturen and Sluiten: the message
+    leaves Concepten and the "Ongedaan maken" bar brings it back, as with Verwijderen (no "are you
+    sure?"). A file that is gone says so in its row and stops Versturen. When the writer's own
+    words speak of an attachment ("bijlage", "bijgevoegd") and nothing is attached, Versturen asks
+    once; this is the one new question, allowed because a sent mail cannot be undone after the
+    waiting time. "Contactpersonen" next to Aan, CC and BCC opens a list with a search box: one
+    press adds a person, a second takes them out. The arrow keys walk the address suggestions.
+    Changing "Van" to another mailbox swaps that mailbox's signature in, only where the old one
+    still stands untouched. The cursor starts at Aan for a new message and in the text for a
+    reply (not on a phone). Files dropped on the window are attached (Windows). On a phone
+    "Bijlage toevoegen" did nothing (the pick screen gives an address, not a path): the picked
+    file is now copied into the app's temporary folder and that copy goes along, named after its
+    address or, when that holds no name, "bijlage-1.jpg" by its first bytes.
+    A picture pasted into the text (a screenshot, a copied photo) goes in like "Foto in de
+    tekst": the core redraws it smaller, so pasted text stays plain and nothing else from
+    outside gets in (decision 33).
+  - **Not part of a mail writer here, by earlier decisions.** Links, tables, fonts and HTML
+    source (decision 33: "Nothing else"); a time to send later, rules and encryption
+    (`features.md`, Out). Against that list nothing is left to build on the Write screen.
+- **Decision 36, a dark look (Martijn, 23 November 2026: "Add darkmode for more modern users").**
+  Instellingen > "Weergave": Licht, Donker, or "Zoals Windows is ingesteld" (on a phone "Zoals de
+  telefoon is ingesteld"). Licht stays what every install starts with and what an update keeps, so
+  no family screen changes unasked. The dark look is the same parts and sizes in other colours
+  (`base.css`, `:root[data-theme="dark"]`, every text 7:1 or more); the accent turns from navy into
+  a light blue. Three things stay white, on purpose: a mail that brings colours of its own (it was
+  made for a white sheet; a mail without any is shown dark), the sheet to write on (what is written
+  goes out as it looks there, and black or red letters must show), and paper (Afdrukken prints
+  dark on white). The window's own bar follows through Tauri's `setTheme`
+  (`core:window:allow-set-theme` in `capabilities/default.json`). This replaces "themes beyond the
+  text-size control" in `features.md`, Out; other themes stay out.
+- **Decision 37, the first-sender warning only when it is true (Martijn, 23 November 2026, on a
+  LinkedIn mail: "wtf nee").** The warning said "u krijgt voor het eerst mail van deze afzender, en
+  het gaat over geld of wachtwoorden" on a newsletter from a sender with many earlier mails: it
+  looked only at Contactpersonen, and it found "eur" in "Entrepreneur 3x". Now it is given only
+  when all of this holds: the sender is not in Contactpersonen, no other message from that address
+  is in any mailbox, the message is at most 30 days old, it is no newsletter or list mail
+  (`List-Unsubscribe`, `List-Id`, `Precedence: bulk`), and a money or password word stands in it as
+  a whole word. "payment" and "crypto" are no longer such words. The other two warnings (a link
+  that goes elsewhere, a known name with a strange address) are unchanged. See "Open" below.
+
 ## Open
 
-Decision 6 is made (Tauri stays; see "Build choices" below). No open questions.
+Decision 6 is made (Tauri stays; see "Build choices" below).
+
+- **Decision 37, narrowed or gone?** Claude Code read "wtf nee" as "this warning is wrong here" and
+  made it narrow (`screens.md`: "keep ours narrow so people do not learn to ignore it"). If Martijn
+  meant that the first-sender warning should go altogether, it is one branch in
+  `actions::message_detail` and one line in `screens.md`.
 
 ## Build choices (16 November 2026, Claude Code; Martijn may overrule any of them)
 
@@ -354,3 +411,6 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-19 | Decision 32: several addresses in one mailbox, a Postvak IN per domain (Martijn) |
 | 2026-11-19 | Decision 33: Write gets formatting, BCC, Dutch spellcheck and photos in the text (Martijn) |
 | 2026-11-20 | Decision 34: a lighter look with icons, soft buttons and a fuller message list (Martijn) |
+| 2026-11-23 | Decision 35: the Write screen complete (Martijn); which parts that means is Claude Code's reading |
+| 2026-11-23 | Decision 36: a dark look, chosen under Instellingen > Weergave; light stays the start (Martijn) |
+| 2026-11-23 | Decision 37: the first-sender warning only when it is true (Martijn's "wtf nee"); narrowed or gone is open |

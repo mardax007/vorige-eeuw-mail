@@ -60,6 +60,12 @@ copies), `../screens.md` and `../PLAN.md` section 5.
 - [x] A listed log request is answered once; an unlisted install number sends nothing
       (`reports_greenmail.rs`; 17 November 2026)
 - [x] A wish sent from the app arrives with the app version (`reports_greenmail.rs`; 17 November 2026)
+- [x] An attachment shows its size, and a message over the limit the provider states is stopped
+      before it leaves (task 4; `the_size_limit_is_read_from_the_ehlo_reply`,
+      `a_message_larger_than_the_provider_takes_does_not_leave`,
+      `a_file_to_attach_tells_its_size_and_what_shrinking_saves`, `ComposeComplete.test.tsx`;
+      23 November 2026, on Linux and the screens' mock; a real provider's limit is a criterion in
+      `5-android.md`)
 - [x] Undo send, the signature and smaller photos work; a message in Postvak UIT is sent once
       (`send_with_undo_delay_arrives_by_idle_and_keeps_a_sent_copy`, `prefill.test.ts`,
       `large_photo_is_shrunk`, the offline test above; 17 November 2026)

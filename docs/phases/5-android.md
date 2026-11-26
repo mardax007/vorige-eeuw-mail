@@ -82,3 +82,17 @@ Added on 19 November 2026 at Martijn's request:
       phone, and BCC addresses are not visible to the other receivers
 - [ ] On a Dutch family PC the spellcheck underlines misspelt Dutch words and leaves correct ones
       alone (WebView2 follows the Windows language)
+- [x] The changes of 23 November 2026 build and pass on Windows (`cargo test`, clippy, the
+      GreenMail suite, the screen tests). 26 November 2026, `target\claude-check\check.cmd`:
+      core 217, every GreenMail suite (the engine suite three times on one server), clippy,
+      shell 6, the Android lint, typecheck, 232 screen tests and the build, all "exit 0". The
+      first run that day met an older fault in "Uit een ander postvak", fixed before this one
+      (`docs/PROGRESS.md`)
+- [ ] A message larger than the provider's limit is stopped on the Write screen with the warning,
+      on a real Solcon and a real Gmail mailbox (decision 35; the limit comes from the server)
+- [ ] Files dropped on the Write window on Windows are attached; on a phone a picked photo and a
+      picked PDF go along and arrive with a usable name (decision 35; never run on a phone)
+- [ ] The dark look in the real window on Windows, the window's own bar included, and on a phone;
+      Afdrukken from the dark look prints dark on white (decision 36)
+- [ ] The LinkedIn mail of 23 November 2026 shows no letters down its left side and no
+      first-sender warning (decision 37)

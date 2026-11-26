@@ -38,6 +38,8 @@ to every feature.
 | Backup to a USB stick (C14) | 5 | Windows only: everything but passwords, and a restore (decision 29) |
 | Several addresses in one mailbox | 5 | Other addresses (an own domain at iCloud) with a Postvak IN per domain and a "Van" choice (decision 32) |
 | A richer Write screen | 5 | Formatting, BCC, Dutch spellcheck and photos in the text (decision 33) |
+| A complete Write screen | 5 | Sizes of attachments, a warning before a message the provider refuses, Weggooien with undo, picking people from Contactpersonen, the signature that follows "Van", attachments on a phone (decision 35) |
+| A dark look | 5 | Instellingen > Weergave: Licht, Donker, or as Windows is set. Light stays the start (decision 36) |
 
 Error reports, log requests and the wish button come in 2b because they send email, which 2b builds.
 Phase 2a already writes the log and builds the error box.
@@ -113,5 +115,5 @@ meaning.
 ## Out
 
 Not planned, to keep it simple: rules and filters, a calendar, snooze and reminders, mail merge,
-encryption (PGP, S/MIME), more than one window, themes beyond the text-size control, chat, a
-built-in web browser.
+encryption (PGP, S/MIME), more than one window, themes beyond light and dark (decision 36) and
+the text-size control, chat, a built-in web browser.
