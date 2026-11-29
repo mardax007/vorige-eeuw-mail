@@ -59,6 +59,11 @@ really uses), `docs/research.md` (the research pass, with sources), `docs/source
 - Credentials and mail go only to the user's own mail provider, with one exception: mail kept on the
   PC (local folders) is copied to the user's own paired phone over the home network, encrypted and
   authenticated with the pairing key (decision 26, `docs/pc-to-phone.md`). Never a password or token.
+- Agent access (decision 38, `docs/agent-access.md`): on Windows, mail of the own addresses Martijn
+  lists under the hidden "Geavanceerd" menu may be given to a local AI agent through the stdio
+  helper `vem-mcp.exe`; the agent passes it to its model's provider. The scope is enforced in
+  `vem-core`, never in the helper or by what the agent asks. The helper has no network and never
+  opens the secrets file; a send goes through Postvak UIT of the app.
 - Error reports, logs and wishes are sent as email through the user's own provider to Martijn's
   address only. They never contain mail content, passwords or tokens; the only addresses in them are
   the sender's and Martijn's. The Help page says so; the app never shows a notice about it

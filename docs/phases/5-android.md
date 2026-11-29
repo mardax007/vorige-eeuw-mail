@@ -58,6 +58,13 @@ Added on 19 November 2026 at Martijn's request:
 15. **A richer Write screen (decision 33).** BCC, Dutch spellcheck, simple formatting and photos in
     the text.
 
+Added on 29 November 2026 (decision 38), Windows only:
+
+16. **Agent access over MCP (`../agent-access.md`).** The hidden "Geavanceerd" menu (seven taps on
+    the version in Help), the address list with Lezen, Concepten maken and Versturen, the scope
+    filter in `vem-core` (`agent` module), the stdio helper `vem-mcp.exe` in the installer, and
+    "Instellingen voor Claude kopiëren".
+
 ## Exit criteria
 
 - [ ] The APK installs on each Android phone in the inventory
@@ -96,3 +103,13 @@ Added on 19 November 2026 at Martijn's request:
       Afdrukken from the dark look prints dark on white (decision 36)
 - [ ] The LinkedIn mail of 23 November 2026 shows no letters down its left side (the
       first-sender warning it also showed is gone from the app, decision 37)
+- [ ] The scope filter returns nothing outside the listed addresses: tests in `vem-core` with a
+      mailbox that holds a listed and an unlisted address, across Postvak IN, Verzonden items,
+      Concepten and a thread that mixes both (decision 38)
+- [ ] With "Agent-toegang" off the helper refuses to start; with Concepten maken or Versturen off,
+      that tool answers with a refusal and changes nothing (decision 38)
+- [ ] Claude Desktop or Claude Code on Martijn's PC, set up with "Instellingen voor Claude
+      kopiëren", finds webwinkel support mail and does not find a known mardax.tech message
+      (Martijn, read-only first)
+- [ ] A send by the agent shows in Postvak UIT with "Ongedaan maken", with the Windows
+      notification, and arrives from the chosen address (Martijn, to an own address)

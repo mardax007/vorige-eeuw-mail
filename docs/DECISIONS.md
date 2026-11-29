@@ -258,6 +258,22 @@ one by itself.
   `actions::message_detail`, not the money words, not the sentence in the catalogue. Two warnings
   are left, the link and the known name. A stranger's mail about money shows like any other.
 
+- **Decision 38, agent access over MCP, hidden for Martijn (Martijn, 29 November 2026: "features
+  for myself that are hidden behind advanced users menu, like MCP for certain mailadresses").** An
+  AI agent may reach the mail of chosen own addresses only; Martijn's case is the webwinkel support
+  mail (`martijn@webwinkel.test`, `updates@webwinkel.test`) without `martijn@mardax.tech`. His four
+  choices: the filter is **per own address** (mail received at or sent from it, in any folder of
+  its mailbox, also when it shares a mailbox with other addresses, decision 32); the permissions
+  **Lezen, Concepten maken and Versturen are set per address**; the menu is hidden until the version
+  number in Help is **tapped seven times**; the agent connects through a **stdio helper**
+  (`vem-mcp.exe` next to the app, no port). Windows only. Design in `agent-access.md`.
+  Claude's additions, say so if one is not wanted: Versturen starts off for a new address; the
+  helper has no network and no secrets, and a send goes through Postvak UIT of the running app (undo
+  send included) with a Windows notification; only addresses the app already knows can be listed;
+  local folders are left out; out-of-scope messages answer "not found". This adds an exception to
+  the network hard rule (mail read by the agent goes to the agent's model provider); `CLAUDE.md` is
+  changed to match.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).

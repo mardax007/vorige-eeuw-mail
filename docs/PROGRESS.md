@@ -91,7 +91,15 @@ Claude Code updates this file at the end of every session.
   server has it (`store/folders.rs`, `imap/sync.rs`, `import/mod.rs`; tests in `folders.rs` and
   `imap/ops.rs`). After that every check passed on Windows (next point); in a real window,
   with a real mailbox or on a phone none of it has run.
-- **Next for Claude Code:** nothing is waiting on Windows. The changes of 23 to 26 November 2026
+  On 29 November 2026 Martijn asked for agent access over MCP behind a hidden menu, so his own
+  agent can handle the webwinkel support mail and not his private mail (decision 38). He chose a
+  filter per own address, per-address Lezen, Concepten maken and Versturen, seven taps on the
+  version to show "Geavanceerd", and a stdio helper. Designed in `docs/agent-access.md`, task 16 and
+  four exit criteria in `docs/phases/5-android.md`, the network rule in `CLAUDE.md` widened. Not
+  built yet.
+- **Next for Claude Code:** build task 16 (decision 38) in this order: the scope filter in
+  `vem-core` with its tests, the `vem-mcp` helper crate, the Geavanceerd screens, the installer. Before
+  that, nothing was waiting on Windows. The changes of 23 to 26 November 2026
   passed every check there on 26 November (one run of `target\claude-check\check.cmd`, 15:44 to
   15:48, with a fresh GreenMail: core 217, every GreenMail suite with the engine suite three
   times on the same server, clippy clean, shell 6, the Android lint clean, typecheck, 232 screen
