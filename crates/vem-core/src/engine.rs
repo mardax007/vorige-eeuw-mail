@@ -151,6 +151,13 @@ impl Engine {
         }
     }
 
+    /// Postvak UIT changed outside this process (the agent's helper, decision 38): tell the
+    /// screens and look at it now.
+    pub fn outbox_changed_elsewhere(&self) {
+        self.outbox_changed();
+        self.outbox_wake.notify_one();
+    }
+
     // ---- connections -------------------------------------------------------------------
 
     async fn auth(&self, account: &Account) -> Result<Auth> {

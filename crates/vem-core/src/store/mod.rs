@@ -20,8 +20,9 @@ use rusqlite::Connection;
 
 use crate::error::{Code, Result, VemError};
 
-pub use messages::{NewMessage, StoredMessage};
+pub use messages::{AddressFields, NewMessage, StoredMessage};
 pub use outbox::OutboxRow;
+pub use search::fts_query;
 
 /// 2 (19 November 2026): `accounts.addresses_json` and `messages.delivered_to` (decision 32).
 const SCHEMA_VERSION: i64 = 2;

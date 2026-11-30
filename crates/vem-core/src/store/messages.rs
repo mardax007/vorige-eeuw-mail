@@ -41,6 +41,18 @@ pub struct StoredMessage {
     pub size: u64,
 }
 
+/// The address fields of one message, as `Store::address_fields` gives them.
+#[derive(Debug, Clone)]
+pub struct AddressFields {
+    /// Space-separated delivery addresses, lower case; empty when the server set none.
+    pub delivered_to: String,
+    pub to: Vec<Addr>,
+    pub cc: Vec<Addr>,
+    pub from: String,
+    /// The folder's role ("inbox", "sent", …), when it has one.
+    pub role: Option<String>,
+}
+
 pub fn message_key(id: i64) -> String {
     id.to_string()
 }
@@ -328,6 +340,30 @@ impl Store {
             |r| r.get(0),
         )?;
         Ok(n as u32)
+    }
+
+    /// The address fields of a mailbox's newest messages, for finding the addresses mail arrives
+    /// at (decision 38): (delivery addresses, To JSON, Cc JSON, sender, folder role).
+    pub fn address_fields(&self, account_id: &str, limit: u32) -> Result<Vec<AddressFields>> {
+        let db = self.db();
+        let mut st = db.prepare(
+            "SELECT m.delivered_to, m.to_json, m.cc_json, m.from_email, f.role
+             FROM messages m JOIN folders f ON f.id = m.folder_id
+             WHERE m.account_id = ?1 AND m.hidden = 0 AND m.is_draft = 0
+             ORDER BY m.date DESC LIMIT ?2",
+        )?;
+        let rows = st
+            .query_map(params![account_id, limit], |r| {
+                Ok(AddressFields {
+                    delivered_to: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                    to: serde_json::from_str(&r.get::<_, String>(1)?).unwrap_or_default(),
+                    cc: serde_json::from_str(&r.get::<_, String>(2)?).unwrap_or_default(),
+                    from: r.get(3)?,
+                    role: r.get(4)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(rows)
     }
 
     pub fn messages_from_addresses(&self, emails: &[String], limit: u32) -> Result<Vec<MessageSummary>> {

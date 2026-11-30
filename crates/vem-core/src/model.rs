@@ -315,6 +315,10 @@ pub struct Settings {
     /// saved before it existed.
     #[serde(default)]
     pub theme: Theme,
+    /// "Geavanceerd" shows in Instellingen (decision 38): seven taps on the version in Help.
+    /// Off by default; the family never sees it.
+    #[serde(default)]
+    pub advanced: bool,
 }
 
 /// The look of the screens (decision 36).
@@ -340,6 +344,7 @@ impl Default for Settings {
             tray_notice_shown: false,
             background_mail: false,
             theme: Theme::Light,
+            advanced: false,
         }
     }
 }

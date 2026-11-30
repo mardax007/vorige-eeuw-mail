@@ -155,5 +155,9 @@ The screen labels are "De server zei" and, when no server was involved, "Details
 | `VEM-LAN-SPACE-01` | Er is niet genoeg ruimte op deze telefoon voor de mail van de computer. | Maak ruimte vrij op de telefoon, bijvoorbeeld door oude foto's of apps te verwijderen. Daarna gaat het vanzelf verder. | phase 5 (Android) |
 | `VEM-BACKUP-WRITE-01` | De reservekopie kon niet gemaakt worden. | Kijk of de USB-stick goed in de computer zit en genoeg vrije ruimte heeft, en probeer het opnieuw. | phase 5 (C14) |
 | `VEM-BACKUP-READ-01` | Deze map is geen reservekopie die dit programma kan terugzetten. | Kies de map waarvan de naam begint met "Vorige Eeuw Mail reservekopie". Lukt het niet, vraag het dan aan Martijn. | phase 5 (C14) |
+| `VEM-AGENT-OFF-01` | De toegang voor een AI-agent staat uit. | Zet "Agent-toegang" aan onder Instellingen > Geavanceerd en kies minstens één adres. | phase 5 (decision 38) |
+| `VEM-AGENT-DENY-01` | De agent mag dit niet met dit adres. | Zet onder Instellingen > Geavanceerd "Concepten maken" of "Versturen" aan voor dit adres, als dat de bedoeling is. | phase 5 (decision 38) |
+| `VEM-AGENT-FIND-01` | Dit bericht is er niet voor de agent. | Het bericht bestaat niet, of hoort bij een adres dat de agent niet mag zien. | phase 5 (decision 38) |
+| `VEM-AGENT-SET-01` | Dit adres is niet van een van uw postvakken. | Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > "Andere adressen in dit postvak". | phase 5 (decision 38) |
 | `VEM-REPORT-CMD-01` | Uw bericht aan Martijn kon niet verstuurd worden. | Probeer het straks opnieuw. | phases 1-4 |
 | `VEM-APP-CMD-01` | Er ging iets onverwachts mis. | Probeer het nog eens. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |

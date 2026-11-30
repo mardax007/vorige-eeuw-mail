@@ -113,6 +113,15 @@ impl Store {
         )?)
     }
 
+    /// Give a held message (decision 38) its real send time. False when it is gone (cancelled)
+    /// or no longer held.
+    pub fn release_held(&self, id: &str, held: i64, send_at: i64) -> Result<bool> {
+        Ok(self.db().execute(
+            "UPDATE outbox SET send_at = ?3 WHERE id = ?1 AND send_at = ?2 AND state = 'waiting'",
+            params![id, held, send_at],
+        )? == 1)
+    }
+
     pub fn sent(&self, id: &str) -> Result<()> {
         self.db().execute("DELETE FROM outbox WHERE id = ?1", [id])?;
         Ok(())

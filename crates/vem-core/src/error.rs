@@ -48,6 +48,10 @@ pub enum Code {
     ReportCmd01,
     BackupWrite01,
     BackupRead01,
+    AgentOff01,
+    AgentDeny01,
+    AgentFind01,
+    AgentSet01,
     AppCmd01,
 }
 
@@ -92,6 +96,10 @@ impl Code {
         Code::ReportCmd01,
         Code::BackupWrite01,
         Code::BackupRead01,
+        Code::AgentOff01,
+        Code::AgentDeny01,
+        Code::AgentFind01,
+        Code::AgentSet01,
         Code::AppCmd01,
     ];
 
@@ -136,6 +144,10 @@ impl Code {
             Code::ReportCmd01 => "VEM-REPORT-CMD-01",
             Code::BackupWrite01 => "VEM-BACKUP-WRITE-01",
             Code::BackupRead01 => "VEM-BACKUP-READ-01",
+            Code::AgentOff01 => "VEM-AGENT-OFF-01",
+            Code::AgentDeny01 => "VEM-AGENT-DENY-01",
+            Code::AgentFind01 => "VEM-AGENT-FIND-01",
+            Code::AgentSet01 => "VEM-AGENT-SET-01",
             Code::AppCmd01 => "VEM-APP-CMD-01",
         }
     }
