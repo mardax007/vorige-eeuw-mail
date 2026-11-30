@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/vem-core", "src-tauri"]
+members = ["crates/vem-core", "crates/vem-mcp", "src-tauri"]
 
 # outlook-pst 1.2.0 with three fixes that let it read real PST files it refused; see
 # vendor/outlook-pst/VEM-PATCHES.md.

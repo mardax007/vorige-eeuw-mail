@@ -51,6 +51,8 @@ src-tauri/gen/schemas
 # Rescue tool, copied from MSYS2 by scripts/rescue-tool.mjs
 src-tauri/rescue/*
 !src-tauri/rescue/.gitkeep
+# Agent helper, built and copied by scripts/agent-helper.mjs (decision 38); build.rs makes the folder
+src-tauri/agent/
 dist-ssr
 *.local
 *.log

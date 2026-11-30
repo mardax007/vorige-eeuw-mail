@@ -1,0 +1,22 @@
+[package]
+name = "vem-mcp"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Agent access for Vorige Eeuw Mail over MCP (stdio): only the listed own addresses (decision 38)"
+
+[[bin]]
+name = "vem-mcp"
+path = "src/main.rs"
+
+[dependencies]
+vem-core = { path = "../vem-core" }
+base64 = "0.23.1"
+rmcp = { version = "3.12.0", default-features = false, features = ["server", "macros", "transport-io", "schemars"] }
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", features = ["rt", "macros", "io-std"] }
+
+[dev-dependencies]
+tempfile = "3"
