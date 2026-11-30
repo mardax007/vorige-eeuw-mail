@@ -103,11 +103,17 @@ Added on 29 November 2026 (decision 38), Windows only:
       Afdrukken from the dark look prints dark on white (decision 36)
 - [ ] The LinkedIn mail of 23 November 2026 shows no letters down its left side (the
       first-sender warning it also showed is gone from the app, decision 37)
-- [ ] The scope filter returns nothing outside the listed addresses: tests in `vem-core` with a
+- [x] The scope filter returns nothing outside the listed addresses: tests in `vem-core` with a
       mailbox that holds a listed and an unlisted address, across Postvak IN, Verzonden items,
-      Concepten and a thread that mixes both (decision 38)
-- [ ] With "Agent-toegang" off the helper refuses to start; with Concepten maken or Versturen off,
-      that tool answers with a refusal and changes nothing (decision 38)
+      Concepten and a thread that mixes both (decision 38). 29 November 2026, on Linux:
+      `agent::tests` (9: To, Cc, Delivered-To, sent, an archive folder, look-alike addresses,
+      another mailbox, a hidden message, full-text search, threads, replies) and
+      `crates/vem-mcp/tests/stdio.rs`, which runs the real program and tries every message id
+- [x] With "Agent-toegang" off the helper refuses to start; with Concepten maken or Versturen off,
+      that tool answers with a refusal and changes nothing (decision 38). 29 November 2026, the
+      same tests, on Linux
+- [ ] The changes of 29 November 2026 (decision 38) build and pass on Windows:
+      `target\claude-check-38\check.cmd`, ending with an installer that holds `vem-mcp.exe`
 - [ ] Claude Desktop or Claude Code on Martijn's PC, set up with "Instellingen voor Claude
       kopiëren", finds webwinkel support mail and does not find a known mardax.tech message
       (Martijn, read-only first)
