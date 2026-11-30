@@ -159,6 +159,22 @@ export const nlErrors = {
     sentence: "Deze map is geen reservekopie die dit programma kan terugzetten.",
     next: "Kies de map waarvan de naam begint met \"Vorige Eeuw Mail reservekopie\". Lukt het niet, vraag het dan aan Martijn.",
   },
+  "VEM-AGENT-OFF-01": {
+    sentence: "De toegang voor een AI-agent staat uit.",
+    next: "Zet \"Agent-toegang\" aan onder Instellingen > Geavanceerd en kies minstens één adres.",
+  },
+  "VEM-AGENT-DENY-01": {
+    sentence: "De agent mag dit niet met dit adres.",
+    next: "Zet onder Instellingen > Geavanceerd \"Concepten maken\" of \"Versturen\" aan voor dit adres, als dat de bedoeling is.",
+  },
+  "VEM-AGENT-FIND-01": {
+    sentence: "Dit bericht is er niet voor de agent.",
+    next: "Het bericht bestaat niet, of hoort bij een adres dat de agent niet mag zien.",
+  },
+  "VEM-AGENT-SET-01": {
+    sentence: "Dit adres is niet van een van uw postvakken.",
+    next: "Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > \"Andere adressen in dit postvak\".",
+  },
   "VEM-REPORT-CMD-01": {
     sentence: "Uw bericht aan Martijn kon niet verstuurd worden.",
     next: "Probeer het straks opnieuw.",

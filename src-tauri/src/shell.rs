@@ -43,6 +43,9 @@ pub struct ShellTexts {
     /// Android: the names of the two notification channels, shown in the phone's settings.
     pub watching_channel: String,
     pub new_mail_channel: String,
+    /// The notification when the agent sends (decision 38); the shell fills {subject} and {to}.
+    pub agent_sending_title: String,
+    pub agent_sending: String,
 }
 
 /// Title and body of the notification about new mail. One message names its sender and

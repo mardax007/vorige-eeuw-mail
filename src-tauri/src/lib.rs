@@ -3,6 +3,7 @@
 
 #[cfg(target_os = "android")]
 mod android_mail;
+mod agent_cmd;
 mod backup_cmd;
 #[cfg(windows)]
 mod badge;
@@ -121,6 +122,7 @@ pub fn run() {
             shell::update_badge(app.handle());
             updates::spawn(app.handle().clone());
             pc_to_phone::spawn(app.handle().clone());
+            agent_cmd::spawn_watch(app.handle().clone());
             Ok(())
         })
         .invoke_handler(commands::handler())

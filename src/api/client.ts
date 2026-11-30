@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
 import { toVemError } from "./errors";
-import type { CoreEvents, Draft, ImportKind, ImportSource, ImportTarget } from "./types";
+import type { AgentSettings, CoreEvents, Draft, ImportKind, ImportSource, ImportTarget } from "./types";
 import type { Contact, SearchScope, ServerSettings, Settings, ShellTexts, SignIn, Theme } from "./types";
 
 export type Unlisten = () => void;
@@ -180,6 +180,10 @@ export const api = {
   stopBackup: () => call("stop_backup", undefined),
   pickBackup: () => call("pick_backup", undefined),
   startRestore: (path: string) => call("start_restore", { path }),
+  agentState: () => call("agent_state", undefined),
+  saveAgentSettings: (settings: AgentSettings) => call("save_agent_settings", { settings }),
+  agentActions: () => call("agent_actions", undefined),
+  agentClientConfig: () => call("agent_client_config", undefined),
 };
 
 export type Api = typeof api;

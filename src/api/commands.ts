@@ -5,6 +5,9 @@ import type {
   Account,
   AppInfo,
   AttachmentFile,
+  AgentAction,
+  AgentSettings,
+  AgentState,
   BackupInfo,
   UpdateOffer,
   Contact,
@@ -158,6 +161,12 @@ export interface CommandMap {
   pick_backup: { args: NoArgs; result: BackupInfo | null };
   /** Copies the checked backup in; the app then restarts with it. */
   start_restore: { args: { path: string }; result: void };
+  /** Decision 38: the agent's addresses and every own address the app knows. */
+  agent_state: { args: NoArgs; result: AgentState };
+  save_agent_settings: { args: { settings: AgentSettings }; result: AgentSettings };
+  agent_actions: { args: NoArgs; result: AgentAction[] };
+  /** The mcpServers block for Claude, with the helper's path and the data folder. */
+  agent_client_config: { args: NoArgs; result: string };
 }
 
 export type CommandName = keyof CommandMap;

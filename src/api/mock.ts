@@ -3,6 +3,7 @@
 
 import type { CommandArgs, CommandHandlers, CommandName, CommandResult } from "./commands";
 import { createAppHandlers } from "./mock/appHandlers";
+import { createAgentHandlers } from "./mock/agentHandlers";
 import { createBackupHandlers } from "./mock/backupHandlers";
 import { clearComposeTimers, createComposeHandlers } from "./mock/composeHandlers";
 import { createSampleState } from "./mock/data";
@@ -46,6 +47,7 @@ export class MockBackend {
       ...createAppHandlers(store),
       ...createImportHandlers(store),
       ...createBackupHandlers(store),
+      ...createAgentHandlers(store),
     };
   }
 

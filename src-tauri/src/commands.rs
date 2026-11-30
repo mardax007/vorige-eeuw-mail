@@ -313,19 +313,15 @@ fn contact_messages(state: State<'_, AppState>, contact_id: String) -> R<Vec<Mes
 
 // ---- writing and sending -----------------------------------------------------------
 
+/// The heading of the local folder group, so a phone says telefoon. Drafts go there when a
+/// mailbox has no Concepten on the server.
+#[cfg(desktop)]
+pub(crate) const LOCAL_LABEL: &str = "Op deze computer";
+#[cfg(mobile)]
+pub(crate) const LOCAL_LABEL: &str = "Op deze telefoon";
+
 fn drafts_folder(state: &AppState, account_id: &str) -> R<i64> {
-    let store = &state.engine.store;
-    if let Some(f) = store.folder_by_role(account_id, FolderRole::Drafts)? {
-        return Ok(f);
-    }
-    // No Concepten on the server (or a local account): keep drafts on this device. The label is
-    // the folder group's heading, so a phone says telefoon.
-    #[cfg(desktop)]
-    const LOCAL_LABEL: &str = "Op deze computer";
-    #[cfg(mobile)]
-    const LOCAL_LABEL: &str = "Op deze telefoon";
-    let local = store.local_account(LOCAL_LABEL)?;
-    store.ensure_local_folder(&local.id, &["Concepten".to_string()], Some(FolderRole::Drafts))
+    vem_core::agent::drafts_folder(&state.engine.store, account_id, LOCAL_LABEL)
 }
 
 #[tauri::command]
@@ -995,5 +991,9 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         crate::backup_cmd::stop_backup,
         crate::backup_cmd::pick_backup,
         crate::backup_cmd::start_restore,
+        crate::agent_cmd::agent_state,
+        crate::agent_cmd::save_agent_settings,
+        crate::agent_cmd::agent_actions,
+        crate::agent_cmd::agent_client_config,
     ]
 }

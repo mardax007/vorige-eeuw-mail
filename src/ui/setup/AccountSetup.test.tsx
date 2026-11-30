@@ -135,6 +135,8 @@ describe("shell texts", () => {
       watching: "Vorige Eeuw Mail kijkt of er nieuwe mail is",
       watchingChannel: "Kijken naar nieuwe mail",
       newMailChannel: "Nieuwe mail",
+      agentSendingTitle: "De agent verstuurt een bericht",
+      agentSending: "\"{subject}\" aan {to}. Terughalen kan nog even in Postvak UIT.",
     });
   });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { toVemError } from "../../api/errors";
 import type { VemError } from "../../api/types";
@@ -7,9 +7,16 @@ import { CopyNoteText, ErrorBox } from "../common/ErrorBox";
 import { useCopyNote } from "../common/useCopyNote";
 import { useApp } from "../state/AppContext";
 
+/** Taps on the version that switch "Geavanceerd" on or off (decision 38), as Android does. */
+export const ADVANCED_TAPS = 7;
+/** A pause longer than this starts the count again. */
+export const TAP_GAP_MS = 3000;
+
 /** Help: a wish to Martijn, the help report, and the note about help from afar. */
 export function HelpView() {
-  const { showError, appInfo } = useApp();
+  const { showError, appInfo, settings, updateSettings } = useApp();
+  const taps = useRef({ count: 0, last: 0 });
+  const [advancedNote, setAdvancedNote] = useState<string | null>(null);
   const isPhone = appInfo?.isPhone === true;
   const [wish, setWish] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -36,6 +43,17 @@ export function HelpView() {
     } finally {
       setIsSending(false);
     }
+  };
+
+  const tapVersion = () => {
+    const now = Date.now();
+    const tap = taps.current;
+    tap.count = now - tap.last > TAP_GAP_MS ? 1 : tap.count + 1;
+    tap.last = now;
+    if (tap.count < ADVANCED_TAPS) return;
+    tap.count = 0;
+    const on = !settings.advanced;
+    void updateSettings({ advanced: on }).then(() => setAdvancedNote(on ? t("help.advancedOn") : t("help.advancedOff")));
   };
 
   // The report could not be made: the note says copying failed, and the error says why.
@@ -91,6 +109,16 @@ export function HelpView() {
 
       <h3>{t("help.noticeTitle")}</h3>
       <p>{t("help.notice")}</p>
+
+      {appInfo && (
+        <p className="version-line">
+          {/* A plain-looking button: the family reads a version, Martijn taps it seven times. */}
+          <button type="button" className="text-button" onClick={tapVersion}>
+            {t("help.version", { version: appInfo.version })}
+          </button>
+          <span role="status">{advancedNote ?? ""}</span>
+        </p>
+      )}
     </section>
   );
 }

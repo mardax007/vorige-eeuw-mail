@@ -13,6 +13,8 @@ export function shellTexts(): ShellTexts {
     watching: t("shell.watching"),
     watchingChannel: t("shell.watchingChannel"),
     newMailChannel: t("shell.newMailChannel"),
+    agentSendingTitle: t("shell.agentSendingTitle"),
+    agentSending: t("shell.agentSending"),
   };
 }
 

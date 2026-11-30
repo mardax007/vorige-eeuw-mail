@@ -92,6 +92,7 @@ export const sampleSettings: Settings = {
   trayNoticeShown: false,
   backgroundMail: false,
   theme: "light",
+  advanced: false,
 };
 
 /** One sample message: folder, sender, subject, body, hours ago, extras. */

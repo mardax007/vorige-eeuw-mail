@@ -295,6 +295,30 @@ button[aria-current="page"]:hover {
   align-self: flex-start;
 }
 
+/* The version line in Help (decision 38): reads as text, still a button for the keyboard. */
+.text-button {
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  padding: 6px 0;
+  font: inherit;
+  min-height: 0;
+  cursor: default;
+}
+
+.version-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--ink-soft);
+}
+
+.agent-actions {
+  padding-left: 1.2em;
+  color: var(--ink-soft);
+}
+
 .button-row {
   display: flex;
   flex-wrap: wrap;

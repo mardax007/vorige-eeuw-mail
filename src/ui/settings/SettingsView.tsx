@@ -4,6 +4,7 @@ import { t, type MessageKey } from "../../i18n";
 import { mailAccounts } from "../folders";
 import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, useApp } from "../state/AppContext";
 import { AccountSettings } from "./AccountSettings";
+import { AgentSection } from "./AgentSection";
 import { BackupSection } from "./BackupSection";
 
 export const TEXT_STEP = 2;
@@ -144,6 +145,9 @@ export function SettingsView() {
 
       {/* The phone keeps no backup (decision 29). */}
       {!appInfo?.isPhone && <BackupSection />}
+
+      {/* Decision 38: hidden until seven taps on the version in Help; Windows only. */}
+      {settings.advanced && !appInfo?.isPhone && <AgentSection />}
 
       <h3>{t("nav.quit")}</h3>
       <p>{t("settings.quitText")}</p>

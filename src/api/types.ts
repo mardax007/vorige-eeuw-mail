@@ -251,6 +251,8 @@ export interface Settings {
   backgroundMail: boolean;
   /** Light by default (decision 36). */
   theme: Theme;
+  /** "Geavanceerd" shows in Instellingen (decision 38): seven taps on the version in Help. */
+  advanced: boolean;
 }
 
 export type ImportKind = "pst" | "wlm" | "dbx" | "eml" | "mbox";
@@ -403,6 +405,51 @@ export interface PairInfo {
 }
 
 /** Screen texts the Rust shell shows itself (tray menu, notifications). Added by the screens. */
+/** One listed address for the agent (decision 38). Lezen is implied by being listed. */
+export interface AgentAddress {
+  email: string;
+  drafts: boolean;
+  send: boolean;
+}
+
+export interface AgentSettings {
+  enabled: boolean;
+  addresses: AgentAddress[];
+}
+
+/** An own address the app knows: a mailbox's main address or one of its other addresses. */
+export interface KnownAddress {
+  email: string;
+  accountId: string;
+  mailbox: string;
+}
+
+/** An address the mail shows a mailbox uses, not yet one of its own (decision 38). */
+export interface FoundAddress {
+  email: string;
+  accountId: string;
+  mailbox: string;
+  /** The messages it is in, among the newest looked at. */
+  messages: number;
+}
+
+export interface AgentState {
+  settings: AgentSettings;
+  known: KnownAddress[];
+  /** Offered with "Toevoegen", which adds it to the mailbox's other addresses. */
+  found: FoundAddress[];
+}
+
+/** One call the agent made, newest first. */
+export interface AgentAction {
+  at: string;
+  tool: string;
+  messageId?: string;
+  subject?: string;
+  /** The VEM code when the call was refused or failed. */
+  error?: string;
+}
+
 export interface ShellTexts {
   /** Tray menu item that opens the window. */
   open: string;
@@ -419,6 +466,9 @@ export interface ShellTexts {
   /** Android: the names of the two kinds of notification, shown in the phone's settings. */
   watchingChannel: string;
   newMailChannel: string;
+  /** The notification when the agent sends (decision 38); the shell fills {subject} and {to}. */
+  agentSendingTitle: string;
+  agentSending: string;
 }
 
 /** How an account signs in (ServerSettings.signIn). Added by the screens. */

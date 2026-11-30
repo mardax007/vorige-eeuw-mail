@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trayNoticeShown: false,
   backgroundMail: false,
   theme: "light",
+  advanced: false,
 };
 
 export const MIN_TEXT_SIZE = 18;
