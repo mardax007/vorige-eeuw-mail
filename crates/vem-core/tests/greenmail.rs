@@ -19,13 +19,19 @@ const IMAPS: u16 = 3993;
 const SMTPS: u16 = 3465;
 const PASSWORD: &str = "geheim";
 
-fn server_up() -> bool {
+/// One test at a time: GreenMail 2.1.3 drops a connection when another one removes mail from the
+/// same mailbox ("Need to do this properly..." in its log).
+static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// This test's turn at the server, kept until the test ends. None when no server runs.
+async fn server_turn() -> Option<tokio::sync::MutexGuard<'static, ()>> {
+    let turn = TURN.lock().await;
     let addr: std::net::SocketAddr = format!("{HOST}:{IMAPS}").parse().unwrap();
-    let up = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(1)).is_ok();
-    if !up {
+    if std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(1)).is_err() {
         eprintln!("GreenMail is not running on {HOST}:{IMAPS}; skipping");
+        return None;
     }
-    up
+    Some(turn)
 }
 
 fn imap_cfg(user: &str, password: &str) -> ImapConfig {
@@ -64,9 +70,7 @@ fn message(from: &str, to: &str, subject: &str, body: &str) -> Vec<u8> {
 
 #[tokio::test]
 async fn wrong_password_gives_login_code_and_exact_reply() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let e = match Imap::connect(&imap_cfg("jan@example.test", "fout")).await {
         Ok(_) => panic!("login with a wrong password must fail"),
         Err(e) => e,
@@ -79,9 +83,7 @@ async fn wrong_password_gives_login_code_and_exact_reply() {
 
 #[tokio::test]
 async fn smtp_wrong_password_is_refused() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let mut cfg = smtp_cfg("jan@example.test");
     cfg.auth = Auth::Password("fout".into());
     let e = smtp::check_login(&cfg).await.unwrap_err();
@@ -93,9 +95,7 @@ async fn smtp_wrong_password_is_refused() {
 /// greeting alone. A wrong password changes nothing, because none is sent.
 #[tokio::test]
 async fn the_size_limit_is_asked_without_signing_in() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let mut cfg = smtp_cfg("jan@example.test");
     cfg.auth = Auth::Password("fout".into());
     let limit = smtp::size_limit(&cfg).await.expect("no sign-in, so no refusal");
@@ -105,9 +105,7 @@ async fn the_size_limit_is_asked_without_signing_in() {
 
 #[tokio::test]
 async fn send_sync_search_flag_move_delete() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let subject = unique("Verjaardag");
     // A word unique to this run: Piet's test mailbox keeps the mail of every earlier run.
     let word = unique("taart");
@@ -190,9 +188,7 @@ async fn send_sync_search_flag_move_delete() {
 /// as after a restart, ends with every message exactly once.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn killing_the_app_during_sync_loses_nothing_and_doubles_nothing() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     const COUNT: usize = 150;
     let folder = unique("Afgebroken");
     let mut raw = Imap::connect(&imap_cfg("jan@example.test", PASSWORD)).await.expect("connect");
@@ -244,9 +240,7 @@ async fn sync_once(store: &Store, account_id: &str) {
 /// a tag set elsewhere (here: a second copy of the program on another device) shows here.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn tags_go_to_the_server_and_come_back() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let folder = unique("Labels");
     let subject = unique("Gelabeld");
     let mut raw = Imap::connect(&imap_cfg("jan@example.test", PASSWORD)).await.expect("connect");
@@ -295,9 +289,7 @@ async fn tags_go_to_the_server_and_come_back() {
 
 #[tokio::test]
 async fn append_is_adopted_not_doubled() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open(dir.path()).unwrap();
     let acc = store.add_account("Jan", "jan@example.test", AccountKind::Imap, None).unwrap();
@@ -334,9 +326,7 @@ async fn append_is_adopted_not_doubled() {
 /// was restarted in between.
 #[tokio::test]
 async fn a_first_fetch_shows_the_newest_first_and_goes_on_after_a_break() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     const TOTAL: usize = sync::FETCH_CHUNK * 2 + 50;
     let user = "piet@example.test";
     let folder = unique("Groot");
@@ -385,9 +375,7 @@ async fn break_off_after_first_part(store: &Store, imap: &mut Imap, account_id: 
 /// numbers goes, once. A second break after that keeps what came in under the new ones.
 #[tokio::test]
 async fn a_renumbered_folder_starts_over_once_and_then_goes_on() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     const TOTAL: usize = sync::FETCH_CHUNK * 2 + 10;
     let user = "piet@example.test";
     let folder = unique("Hernummerd");
@@ -426,9 +414,7 @@ async fn a_renumbered_folder_starts_over_once_and_then_goes_on() {
 /// otherwise the next sync would bring it back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_deleted_tag_stays_away() {
-    if !server_up() {
-        return;
-    }
+    let Some(_turn) = server_turn().await else { return };
     let folder = unique("Weg");
     let (gone, stays) = (unique("Weg"), unique("Blijft"));
     let mut raw = Imap::connect(&imap_cfg("jan@example.test", PASSWORD)).await.expect("connect");
