@@ -3,3 +3,5 @@
 - Nieuw: een donkere weergave, bij Instellingen onder Weergave. Het hele programma ziet er rustiger uit.
 - Het schrijfscherm is af: u ziet hoe groot een bijlage is, u kiest mensen uit Contactpersonen, en met Weggooien gooit u een bericht weg.
 - Bij een nieuw postvak ziet u de nieuwste mail het eerst. Mail overzetten uit een ander postvak stopt niet meer halverwege met een foutmelding.
+- Een label verwijderen kan nu: kies het label in de lijst met mappen, en daarna Label verwijderen.
+- Bij Telefoon koppelen staat een code waarmee u het programma op een Android-telefoon zet.
