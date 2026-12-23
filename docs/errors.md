@@ -131,7 +131,7 @@ The screen labels are "De server zei" and, when no server was involved, "Details
 | `VEM-SMTP-CONNECT-01` | Er kon geen verbinding gemaakt worden om uw mail te versturen. | Controleer of uw internet werkt. Het bericht blijft in Postvak UIT staan en gaat later. | phases 1-4 |
 | `VEM-SMTP-TLS-01` | De beveiligde verbinding om uw mail te versturen is niet gelukt. | Probeer het straks opnieuw. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
 | `VEM-SMTP-TLS-02` | Uw provider biedt geen beveiligde verbinding om te versturen, dus het programma is gestopt om uw wachtwoord te beschermen. | Vraag het aan Martijn. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
-| `VEM-SMTP-LOGIN-01` | Inloggen om mail te versturen is niet gelukt. | Controleer het wachtwoord van dit postvak bij Instellingen. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
+| `VEM-SMTP-LOGIN-01` | Inloggen om mail te versturen is niet gelukt. | Controleer het wachtwoord van dit postvak bij Instellingen. Het bericht blijft in Postvak UIT staan. (While a mailbox is being added every `VEM-SMTP` code has other advice, since there is no message yet: `setup.sendLoginNext`, `setup.sendNext`.) | phases 1-4 |
 | `VEM-SMTP-CMD-01` | Een van de adressen werd geweigerd. | Controleer het adres van de ontvanger, haal het bericht terug en verstuur het opnieuw. | phases 1-4 |
 | `VEM-SMTP-CMD-02` | Het bericht is te groot om te versturen. | Haal een bijlage weg, of zet een vinkje bij Foto's kleiner maken, en verstuur het opnieuw. | phases 1-4 |
 | `VEM-SMTP-CMD-03` | Uw provider wilde het bericht niet versturen. | Probeer het straks opnieuw. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |

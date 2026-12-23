@@ -295,6 +295,16 @@ one by itself.
   and filters out. The network rule in `CLAUDE.md` gains the sender's website for the one-click
   request.
 
+- **Decision 40, looking on the PC for mail settings (Martijn, 23 December 2026: "Easy importing (I
+  want it to scan the pc for mail settings and import them)").** "Postvak toevoegen" offers the
+  addresses that Outlook, the new Outlook, Windows Live Mail, Windows Mail and Outlook Express use on
+  this PC, takes over their settings, and then offers the old mail. Design in `pc-scan.md`.
+  Claude's choices, say so if one is wrong: **saved passwords are not read**, so each password is
+  typed once; **Thunderbird is not searched**, because Martijn excluded it on 16 November 2026; the
+  old program's servers come after our own table, autoconfig and ISPDB; an unknown host is still
+  confirmed by the user; the user name shows only after a refused login; after the first mailbox a
+  step names what is left to bring over, and only when there is something.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
@@ -455,3 +465,4 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-26 | Decision 35: Martijn confirmed the list of what "complete" means ("Klopt, zo is het compleet") |
 | 2026-11-29 | Decision 38: agent access over MCP for chosen own addresses, behind a hidden menu (Martijn) |
 | 2026-11-30 | Decision 39: newsletters recognised and gathered; per list apart (app or server), Stil, Alles verwijderen (also new mail) and Afmelden (one-click when checked) (Martijn) |
+| 2026-12-23 | Decision 40: the setup screen looks on the PC for the addresses and settings of other mail programs (Martijn); saved passwords stay unread and Thunderbird unsearched (Claude Code's reading) |

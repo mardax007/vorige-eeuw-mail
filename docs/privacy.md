@@ -12,6 +12,10 @@ is geen maildienst: er is geen server van ons waar uw mail langs gaat.
 - **Uw wachtwoord en uw inlog bij Google** worden versleuteld op uw eigen apparaat bewaard
   (op Windows met de beveiliging van uw eigen Windows-account, op Android in de sleutelkluis van de
   telefoon). Ze gaan alleen naar uw eigen provider, nooit naar Martijn of naar iemand anders.
+- **Uw andere mailprogramma's.** Voegt u op de computer een postvak toe, dan kijkt het programma welke
+  e-mailadressen u al gebruikt in Outlook, Windows Live Mail, Windows Mail of Outlook Express, zodat u
+  minder hoeft in te vullen. Het leest alleen het adres, uw naam en de instellingen, nooit een
+  bewaard wachtwoord. Het verandert daar niets, en wat het vindt blijft op uw computer.
 - **Inloggen met Google.** Als u inlogt met Google, krijgt het programma toegang tot uw Gmail-postvak
   om uw mail op te halen, te ordenen, te versturen en te verwijderen als u daarom vraagt. Die toegang
   gebruikt het programma alleen daarvoor, op uw eigen apparaat. Het gebruik van gegevens die het
@@ -55,4 +59,4 @@ Vraag het Martijn, of maak een melding op
 [GitHub](https://github.com/mardax007/vorige-eeuw-mail/issues).
 
 De broncode staat openbaar op [GitHub](https://github.com/mardax007/vorige-eeuw-mail) (licentie
-GPL-3.0). Deze pagina is van 17 november 2026.
+GPL-3.0). Deze pagina is van 23 december 2026.

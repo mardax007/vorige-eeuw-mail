@@ -29,7 +29,12 @@ Martijn.
 Het installatieprogramma doet de rest vanzelf en start Vorige Eeuw Mail.
 *(schermafdruk: `install-3-klaar.png`)*
 
-Het programma vraagt eerst uw naam en uw e-mailadres. De rest zoekt het zelf op.
+Gebruikte u op deze computer al Outlook of Windows Live Mail, dan staat uw e-mailadres er al. Klik
+erachter op **Toevoegen** en typ uw wachtwoord. Staat het er niet, vul dan uw naam en uw e-mailadres
+in. De rest zoekt het programma zelf op.
+
+Staat er op de computer nog mail van uw oude mailprogramma, dan biedt het programma daarna aan om die
+ook op te halen. Uw oude mail blijft gewoon staan waar die staat.
 
 ## Alleen voor Windows 11: Slim app-beheer moet uit blijven
 

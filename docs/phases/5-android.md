@@ -72,6 +72,13 @@ Added on 30 November 2026 (decision 39):
     "Nieuwsbrieven"), Stil, Alles verwijderen (also new mail) and Afmelden (one-click, by mail or
     the web page); the line above an open newsletter; an older index looked at in the background.
 
+Added on 23 December 2026 (decision 40), Windows only:
+
+18. **Addresses and settings from other mail programs (`../pc-scan.md`).** The scan in `vem-core`
+    (`pcscan`), its step in the settings lookup, the found addresses in "Postvak toevoegen", the step
+    after adding, the user name after a refused login. With it: a first fetch brings the newest mail
+    first and goes on after a break; old PST files are found through Outlook's own profile.
+
 ## Exit criteria
 
 - [ ] The APK installs on each Android phone in the inventory
@@ -133,11 +140,20 @@ Added on 30 November 2026 (decision 39):
       30 November 2026, on Linux against GreenMail: `tests/lists_greenmail.rs`; recognition, the
       counts, Stil, the one-click check and unsubscribing by mail in `parse`, `store::lists`,
       `lists` and `engine` tests; the screens in `src/ui/mail/lists/Newsletters.test.tsx`
-- [ ] The changes of 30 November 2026 (decision 39) build and pass on Windows:
-      `target\claude-check-39\check.cmd`
+- [x] The changes of 30 November 2026 (decision 39) build and pass on Windows:
+      `target\claude-check-39\check.cmd`. 23 December 2026: steps 1 to 9 exit 0; the installer step
+      stopped on the built app being open
 - [ ] On Martijn's own Solcon and Gmail mailboxes (read-only first): newsletters are found, a
       known personal mail is not, and an older index gets its lists in the background
 - [ ] "Apart, ook op de server" on a real Solcon mailbox makes "Nieuwsbrieven" there and moves the
       list's mail; webmail shows it; "In Postvak IN" moves it back (a throwaway list or test address)
 - [ ] "Afmelden" with one click on a real Gmail newsletter (and the mail way on another) ends the
       subscription; on Solcon it offers mail or the web page when Solcon writes no verdict
+- [x] The scan reads made-up Outlook, Live Mail, Outlook Express and new Outlook settings, takes no
+      password, and offers each address once (decision 40). 23 December 2026: `pcscan` and `lookup`
+      tests, the registry part against a temporary key; the screens in `FoundAccounts.test.tsx`; on
+      this PC it found the new Outlook's address and one PST in about 20 ms
+- [x] A first fetch shows the newest mail first, goes on after a break without doubles, and
+      announces none of it as new. 23 December 2026, GreenMail: `tests/greenmail.rs`
+- [ ] On a family PC with Outlook or Windows Live Mail: the address shows, "Toevoegen" and the
+      password are enough, and the old mail is offered afterwards

@@ -22,7 +22,8 @@ Before writing readers, collect test files (none of them real mail, none in git 
 2. **Find old mail on this computer.** Look in the usual places: `Documents\Outlook Files`,
    `%LOCALAPPDATA%\Microsoft\Outlook`, the Outlook profiles in the registry, and the Windows Live Mail
    store root from the registry (default `%LOCALAPPDATA%\Microsoft\Windows Live Mail`). Show what was
-   found with message counts; the user ticks what to bring in. Nothing is uploaded.
+   found with message counts; the user ticks what to bring in. Nothing is uploaded. (Outlook's own
+   profile and moved folders are looked at since 23 December 2026, `../pc-scan.md`.)
 3. **PST reader.** `outlook-pst` for reading, plus our own MAPI-to-MIME module (`../PLAN.md`
    section 4): body choice and RTF unwrapping, rebuilt headers for sent items, dates, read state,
    code pages, embedded messages, inline images. Outlook categories become tags. Contact items go

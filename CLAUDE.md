@@ -13,7 +13,8 @@ Everything that touches mail runs on the user's own device. No mail passes throu
 Read when needed: `docs/PLAN.md` (the design and the facts behind it), `docs/features.md` (what is
 in, what is a candidate, what is out), `docs/screens.md` (screen rules for older users), `docs/sync.md`
 (cache rules), `docs/mailing-lists.md` (newsletters, decision 39), `docs/errors.md` (error rule and
-codes), `docs/family-inventory.md` (what the family really uses), `docs/research.md` (the research
+codes), `docs/pc-scan.md` (addresses and settings of other mail programs on the PC, decision 40),
+`docs/family-inventory.md` (what the family really uses), `docs/research.md` (the research
 pass, with sources), `docs/sources.md` (older links).
 
 ## How to work here
@@ -40,6 +41,7 @@ pass, with sources), `docs/sources.md` (older links).
 - Tests, spikes and scripts never delete, move, flag or otherwise change mail in a real mailbox.
   Anything that writes goes to the local test server or a throwaway test account.
 - Import opens its source files (PST, EML folders) read-only and never changes or removes them.
+- The scan of other mail programs (decision 40) only reads, and never reads a password they saved.
 
 **Secrets**
 - Passwords and sign-in tokens never go into the SQLite index, logs, error text, error reports,
@@ -55,7 +57,7 @@ pass, with sources), `docs/sources.md` (older links).
 - Fetch server settings over HTTPS only. Never log in without TLS; a required STARTTLS that is not
   offered stops the login.
 - Hosts from our own provider table, the domain's autoconfig file or the ISPDB entry for the domain
-  count as looked up. Any other host (from MX, SRV or a guess) that is not under the user's own
+  count as looked up. Any other host (from MX, SRV, another mail program on the PC or a guess) that is not under the user's own
   domain is shown to the user for confirmation before a password goes to it.
 - Credentials and mail go only to the user's own mail provider, with one exception: mail kept on the
   PC (local folders) is copied to the user's own paired phone over the home network, encrypted and

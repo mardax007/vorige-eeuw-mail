@@ -197,21 +197,24 @@ the registration first, before any code.
 
 ### Setup flow
 
-1. The user types an email address.
+1. The user presses an address found in another mail program on this PC (decision 40,
+   `pc-scan.md`) or types one.
 2. Look up the settings, in this order:
    1. Our own small provider table (Solcon first) **(research)**.
    2. The domain's own autoconfig file (`autoconfig.<domain>` and `<domain>/.well-known/autoconfig/`).
    3. Thunderbird's ISPDB (`https://autoconfig.thunderbird.net/v1.1/<domain>`).
-   4. The ISPDB entry for the MX host's domain.
-   5. SRV records (RFC 6186).
-   6. A guess (`imap.<domain>`, `mail.<domain>`, `smtp.<domain>`).
+   4. The servers another mail program on this PC uses for the address (decision 40).
+   5. The ISPDB entry for the MX host's domain.
+   6. SRV records (RFC 6186).
+   7. A guess (`imap.<domain>`, `mail.<domain>`, `smtp.<domain>`).
 3. For a provider that only allows OAuth, show that provider's sign-in button, not a password field.
 4. Test the IMAP and SMTP login and report exactly which step failed. **(research)** If the address
    is refused as a username, offer a username field.
 
 **(review)** Fetch settings over HTTPS only, refuse a login without TLS, and show the server name
 before a password goes to a guessed host. **(research)** SRV and MX answers come from unsigned DNS,
-so a host from them that is not under the user's own domain counts as guessed too. Our own provider
+so a host from them that is not under the user's own domain counts as guessed too; so does one from
+another mail program on the PC. Our own provider
 table counts as looked up, like autoconfig and ISPDB. HTTPS applies to the web lookups; the DNS steps
 (MX, SRV) cannot use it, which is why their answers need the user's confirmation. When STARTTLS is
 used it is required: if the server does not offer it, stop; never continue in plain text. This is

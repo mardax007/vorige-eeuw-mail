@@ -37,6 +37,9 @@ in version 1.
 
 ## Bodies
 
+- A folder's first fetch goes newest first, in parts of 200, each stored and shown as it comes. The
+  folder's UIDVALIDITY is stored before the first part and `folders.incomplete` stays set until the
+  last: a fetch that breaks off goes on where it was, and none of that mail is announced as new.
 - First sync: headers and structure only. Bodies on demand when a message is opened, and in the
   background, newest first, until every body is here (decision 7: everything).
 - The screens hear about each folder as soon as it is in (Postvak IN first), not only after the

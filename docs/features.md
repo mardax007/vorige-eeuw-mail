@@ -28,6 +28,7 @@ to every feature.
 | Logs on request | 2b | Martijn asks a PC for its log from a distance; it is emailed to him. `PLAN.md` section 5 |
 | Wish button | 2b | "Wens of idee": one text box, sent to Martijn by email |
 | Mailbox space | 2a | "Ruimte in postvak" per account; a warning at 90% |
+| Addresses and settings from other mail programs on the PC | 3 | Outlook (also the new one), Windows Live Mail, Windows Mail, Outlook Express; never their passwords (decision 40, `pc-scan.md`) |
 | Import old mail | 3 | PST, Windows Live Mail, Outlook Express (DBX), another mailbox |
 | Copies of original files | 3 | The original import file is kept; a menu shows and deletes the copies (decision 15) |
 | Contacts on the phone | 5 | QR pairing; see "Contacts" below |

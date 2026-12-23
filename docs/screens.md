@@ -74,6 +74,15 @@ recognise, and leave out what makes Outlook hard.
 - Text contrast at least 7:1 (WCAG AAA). No light-grey text for anything that matters.
 - One font, plain. No text in images.
 
+**Adding a mailbox** (decision 40, `pc-scan.md`)
+
+- What the computer already knows is offered before anything is asked: the found addresses stand
+  above the form, each with its program's name and one button, "Toevoegen". No server names.
+- The form stays usable while the computer is looked through, and when that finds nothing or fails.
+- "Gebruikersnaam" shows only after a refused login.
+- After adding, what is left to bring over (another address, old mail) is named once; with nothing
+  left the app goes straight to the mail.
+
 **Pressing**
 
 - Buttons and list rows at least 44 × 44 px.
