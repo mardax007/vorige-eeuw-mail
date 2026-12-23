@@ -155,5 +155,7 @@ Added on 23 December 2026 (decision 40), Windows only:
       this PC it found the new Outlook's address and one PST in about 20 ms
 - [x] A first fetch shows the newest mail first, goes on after a break without doubles, and
       announces none of it as new. 23 December 2026, GreenMail: `tests/greenmail.rs`
+- [x] The same in a real Windows window, with made-up Live Mail files and GreenMail: add, first
+      fetch, import, send, restart. 23 December 2026, a separate copy with its own data folder
 - [ ] On a family PC with Outlook or Windows Live Mail: the address shows, "Toevoegen" and the
       password are enough, and the old mail is offered afterwards
