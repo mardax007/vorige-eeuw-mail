@@ -128,6 +128,10 @@ fn delivered_text(list: &[String]) -> Option<String> {
     if list.is_empty() { None } else { Some(format!(" {} ", list.join(" "))) }
 }
 
+/// Two jobs can fetch the same message at the same moment; without this one moves the other's
+/// half-written file away.
+static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 impl Store {
     fn write_eml(&self, account_id: &str, id: i64, raw: &[u8]) -> Result<String> {
         let rel = format!("{account_id}/{id}.eml");
@@ -136,6 +140,7 @@ impl Store {
             std::fs::create_dir_all(dir)?;
         }
         let tmp = path.with_extension("tmp");
+        let _one_at_a_time = WRITING.lock().unwrap_or_else(|e| e.into_inner());
         std::fs::write(&tmp, raw)?;
         std::fs::rename(&tmp, &path)?;
         Ok(rel)
@@ -630,6 +635,25 @@ pub(crate) mod tests {
     use super::*;
     use crate::model::AccountKind;
     use crate::store::testutil::store;
+
+    #[test]
+    fn one_message_can_be_written_twice_at_the_same_time() {
+        // The mailbox's own sync and "download everything" can fetch the same message together.
+        let (_d, s) = store();
+        let raw = vec![b'x'; 200_000];
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..50 {
+                        s.write_eml("acc", 1, &raw).unwrap();
+                    }
+                });
+            }
+        });
+        let dir = s.mail_dir().join("acc");
+        assert_eq!(std::fs::read(dir.join("1.eml")).unwrap(), raw);
+        assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1, "nothing half-written stays behind");
+    }
 
     pub fn mail(subject: &str, from: &str, body: &str, date: &str) -> Vec<u8> {
         format!(
