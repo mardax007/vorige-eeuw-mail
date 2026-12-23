@@ -16,6 +16,7 @@ const PATHS = {
   archive: "M3 4h18v4H3z M5 8v12h14V8 M10 12h4",
   outbox: "M12 3v12 M7 8l5-5 5 5 M4 15v5h16v-5",
   folder: "M3 6h6l2 2h10v11H3z",
+  newsletter: "M4 5h13v14H6a2 2 0 0 1-2-2z M17 9h3v8a2 2 0 0 1-2 2 M7 9h7 M7 13h7 M7 17h4",
   all: "M3 13h5l1.5 3h5l1.5-3h5 M5.5 5h13L21 13v6H3v-6z M7 9h10",
   import: "M12 3v12 M7 10l5 5 5-5 M4 17v3h16v-3",
   phone: "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M11 18h2",

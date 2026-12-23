@@ -9,6 +9,7 @@ import { clearComposeTimers, createComposeHandlers } from "./mock/composeHandler
 import { createSampleState } from "./mock/data";
 import { MockEvents } from "./mock/events";
 import { createImportHandlers } from "./mock/importHandlers";
+import { createListHandlers } from "./mock/listHandlers";
 import { createMailHandlers } from "./mock/mailHandlers";
 import type { MockState, MockStore } from "./mock/state";
 
@@ -43,6 +44,7 @@ export class MockBackend {
     };
     this.handlers = {
       ...createMailHandlers(store),
+      ...createListHandlers(store),
       ...createComposeHandlers(store),
       ...createAppHandlers(store),
       ...createImportHandlers(store),

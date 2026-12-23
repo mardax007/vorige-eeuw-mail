@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { ALL_INBOXES_ID } from "../../api/commands";
 import { api } from "../../api/client";
-import type { Account, DomainInbox, Folder } from "../../api/types";
+import type { Account, DomainInbox, Folder, ListsPlace } from "../../api/types";
 import { t } from "../../i18n";
 import { Icon, type IconName } from "../common/Icon";
 import { tagColor } from "../tags";
@@ -70,13 +70,15 @@ interface FolderGroupProps {
   more?: Folder[];
   /** Postvak IN per domain of the mailbox's other addresses, right under its Postvak IN. */
   domains?: DomainInbox[];
+  /** The mailbox's newsletters (decision 39), right under its Postvak IN. */
+  lists?: ListsPlace;
 }
 
 /**
  * One mailbox: its main folders, then "Meer mappen (n)", which opens the rest right below, in the
  * same group. The button keeps its words; the arrow and aria-expanded say whether it is open.
  */
-function FolderGroup({ title, folders, more = [], domains = [] }: FolderGroupProps) {
+function FolderGroup({ title, folders, more = [], domains = [], lists }: FolderGroupProps) {
   const { location, setLocation, go } = useApp();
   const isInMore = more.some((f) => isAt(location, f.id));
   const [isOpen, setIsOpen] = useState(isInMore);
@@ -85,6 +87,20 @@ function FolderGroup({ title, folders, more = [], domains = [] }: FolderGroupPro
     if (isInMore) setIsOpen(true);
   }, [isInMore]);
   if (folders.length === 0 && more.length === 0) return null;
+  const listsButton = lists && (
+              <FolderButton
+                label={t("lists.place")}
+                unread={lists.unread}
+                isCurrent={(location.kind === "lists" || location.kind === "list") && location.accountId === lists.accountId}
+                onSelect={() => {
+                  setLocation({ kind: "lists", accountId: lists.accountId });
+                  go({ kind: "mail" });
+                }}
+                className="domain-inbox"
+                icon="newsletter"
+              />
+  );
+  const hasInbox = folders.some((f) => f.role === "inbox");
   const button = (f: Folder) => (
     <FolderButton
       key={f.id}
@@ -120,8 +136,10 @@ function FolderGroup({ title, folders, more = [], domains = [] }: FolderGroupPro
                   icon="inbox"
                 />
               ))}
+            {f.role === "inbox" && listsButton}
           </Fragment>
         ))}
+        {!hasInbox && listsButton}
       </ul>
       {more.length > 0 && (
         <>
@@ -165,6 +183,22 @@ function useDomainInboxes(accounts: readonly Account[], folders: readonly Folder
   return list;
 }
 
+/**
+ * "Nieuwsbrieven" per mailbox (decision 39), loaded again when the folders change. A failed count
+ * leaves the pane as it was.
+ */
+function useListsPlaces(accounts: readonly Account[], folders: readonly Folder[]): ListsPlace[] {
+  const [list, setList] = useState<ListsPlace[]>([]);
+  useEffect(() => {
+    let alive = true;
+    api.listListsPlaces().then((l) => alive && setList(l), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [accounts, folders]);
+  return list;
+}
+
 function allInboxesUnread(accounts: readonly Account[], folders: readonly Folder[]): number {
   const ids = new Set(mailAccounts(accounts).map((a) => a.id));
   return folders.filter((f) => f.role === "inbox" && ids.has(f.accountId)).reduce((n, f) => n + f.unread, 0);
@@ -179,6 +213,10 @@ export function FolderPane() {
   const mail = mailAccounts(accounts);
   const local = localAccounts(accounts);
   const domains = useDomainInboxes(accounts, folders);
+  const places = useListsPlaces(accounts, folders);
+  // The server's "Nieuwsbrieven" folder is shown as the Nieuwsbrieven place, not once more.
+  const listFolders = new Set(places.flatMap((p) => (p.folderId ? [p.folderId] : [])));
+  const placeOf = (accountId: string) => places.find((p) => p.accountId === accountId);
   const select = (next: MailLocation) => {
     setLocation(next);
     go({ kind: "mail" });
@@ -202,8 +240,9 @@ export function FolderPane() {
           key={a.id}
           title={a.displayName}
           folders={mainFolders(folders, a.id)}
-          more={otherFolders(folders, a.id)}
+          more={otherFolders(folders, a.id).filter((f) => !listFolders.has(f.id))}
           domains={domains.filter((d) => d.accountId === a.id)}
+          lists={placeOf(a.id)}
         />
       ))}
       {outbox.length > 0 && (
@@ -242,7 +281,7 @@ export function FolderPane() {
         </div>
       )}
       {local.map((a) => (
-        <FolderGroup key={a.id} title={a.displayName} folders={folders.filter((f) => f.accountId === a.id)} />
+        <FolderGroup key={a.id} title={a.displayName} folders={folders.filter((f) => f.accountId === a.id)} lists={placeOf(a.id)} />
       ))}
       <ul className="more-links">
         <li>

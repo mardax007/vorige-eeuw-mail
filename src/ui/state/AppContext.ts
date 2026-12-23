@@ -16,6 +16,10 @@ export type MailLocation =
   | { kind: "tag"; tagId: string }
   /** A mailbox's Postvak IN, only the mail to one domain of its other addresses (decision 32). */
   | { kind: "domain"; accountId: string; domain: string }
+  /** A mailbox's newsletters and mailing lists (decision 39). */
+  | { kind: "lists"; accountId: string }
+  /** One newsletter: its mail and its choices. */
+  | { kind: "list"; accountId: string; listId: string; name: string }
   | { kind: "outbox" };
 
 export type View =

@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
 import { toVemError } from "./errors";
 import type { AgentSettings, CoreEvents, Draft, ImportKind, ImportSource, ImportTarget } from "./types";
-import type { Contact, SearchScope, ServerSettings, Settings, ShellTexts, SignIn, Theme } from "./types";
+import type { Contact, ListPlace, SearchScope, ServerSettings, Settings, ShellTexts, SignIn, Theme } from "./types";
 
 export type Unlisten = () => void;
 export type CoreEventName = keyof CoreEvents;
@@ -102,6 +102,17 @@ export const api = {
   listDomainInboxes: () => call("list_domain_inboxes", undefined),
   listDomainMessages: (accountId: string, domain: string, offset: number, limit: number) =>
     call("list_domain_messages", { accountId, domain, offset, limit }),
+  listListsPlaces: () => call("list_lists_places", undefined),
+  listMailingLists: (accountId: string) => call("list_mailing_lists", { accountId }),
+  getMailingList: (listId: string) => call("get_mailing_list", { listId }),
+  listListMessages: (listId: string, offset: number, limit: number) =>
+    call("list_list_messages", { listId, offset, limit }),
+  setListPlace: (listId: string, place: ListPlace) => call("set_list_place", { listId, place }),
+  setListMuted: (listId: string, muted: boolean) => call("set_list_muted", { listId, muted }),
+  deleteListMail: (listId: string, alsoNew: boolean) => call("delete_list_mail", { listId, alsoNew }),
+  setListDeleteNew: (listId: string, on: boolean) => call("set_list_delete_new", { listId, on }),
+  unsubscribeList: (listId: string) => call("unsubscribe_list", { listId }),
+  openUnsubscribePage: (listId: string) => call("open_unsubscribe_page", { listId }),
 
   listFolders: (accountId: string | null) => call("list_folders", { accountId }),
   listMessages: (folderId: string, offset: number, limit: number) =>

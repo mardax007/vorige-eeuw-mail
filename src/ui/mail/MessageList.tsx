@@ -75,6 +75,8 @@ interface MessageListProps {
   onLoadMore?: () => void;
   onOpen: (message: MessageSummary) => void;
   actions?: ReactNode;
+  /** Shown under the title, above the rows (a newsletter's choices, decision 39). */
+  intro?: ReactNode;
   /**
    * Names of the mailboxes whose mail for this place has not come from the server once. With an
    * empty list that means "being fetched", not "no mail" (the list would jump a moment later).
@@ -130,6 +132,7 @@ export function MessageList({
   onLoadMore,
   onOpen,
   actions,
+  intro,
   fetching = [],
 }: MessageListProps) {
   const isFetching = fetching.length > 0 && !loadError;
@@ -140,6 +143,7 @@ export function MessageList({
         <h2>{title}</h2>
         {actions && <div className="button-row">{actions}</div>}
       </header>
+      {intro}
       {showLoading && <p className="list-note" role="status">{loadingText ?? t("list.loading")}</p>}
       {isFetching && items.length === 0 && <FirstFetch names={fetching} />}
       {isFetching && items.length > 0 && (

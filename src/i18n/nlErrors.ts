@@ -175,6 +175,14 @@ export const nlErrors = {
     sentence: "Dit adres is niet van een van uw postvakken.",
     next: "Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > \"Andere adressen in dit postvak\".",
   },
+  "VEM-LIST-UNSUB-01": {
+    sentence: "De afzender heeft de afmelding niet aangenomen.",
+    next: "Open de nieuwsbrief en kies daarin Afmelden (meestal helemaal onderaan). Lukt dat niet, zet de nieuwsbrief dan op Stil of kies Alles verwijderen.",
+  },
+  "VEM-LIST-UNSUB-02": {
+    sentence: "De website van de afzender was niet te bereiken voor de afmelding.",
+    next: "Kijk of de computer internet heeft en probeer het later nog eens. U kunt ook de nieuwsbrief openen en daarin Afmelden kiezen.",
+  },
   "VEM-REPORT-CMD-01": {
     sentence: "Uw bericht aan Martijn kon niet verstuurd worden.",
     next: "Probeer het straks opnieuw.",

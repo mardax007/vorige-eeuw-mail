@@ -20,6 +20,8 @@ export function locationKey(location: MailLocation): string {
   if (location.kind === "folder") return location.folderId;
   if (location.kind === "tag") return `tag:${location.tagId}`;
   if (location.kind === "domain") return `domain:${location.accountId}:${location.domain}`;
+  if (location.kind === "lists") return `lists:${location.accountId}`;
+  if (location.kind === "list") return `list:${location.listId}`;
   return "outbox";
 }
 
@@ -27,6 +29,7 @@ async function load(location: MailLocation, limit: number): Promise<MessageSumma
   if (location.kind === "folder") return api.listMessages(location.folderId, 0, limit);
   if (location.kind === "tag") return api.listTagMessages(location.tagId);
   if (location.kind === "domain") return api.listDomainMessages(location.accountId, location.domain, 0, limit);
+  if (location.kind === "list") return api.listListMessages(location.listId, 0, limit);
   return [];
 }
 
@@ -78,7 +81,8 @@ export function useMessages(
 
   const loadMore = useCallback(() => setLimit((l) => l + PAGE_SIZE), []);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const hasMore = !loadError && (location.kind === "folder" || location.kind === "domain") && messages.length >= limit;
+  const paged = location.kind === "folder" || location.kind === "domain" || location.kind === "list";
+  const hasMore = !loadError && paged && messages.length >= limit;
 
   return { messages, isLoading, hasMore, loadMore, loadError, retry };
 }

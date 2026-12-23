@@ -1,5 +1,6 @@
 import { ALL_INBOXES_ID, type CommandHandlers } from "../commands";
 import type { Folder, MessageDetail, MessageSummary, SearchHit, SearchScope } from "../types";
+import { isMuted, isSetApart, listOf, mailingList } from "./listHandlers";
 import {
   folderOf,
   mockError,
@@ -32,7 +33,9 @@ type MailCommands =
 function domainMessages(s: MockState, accountId: string, domain: string): MessageDetail[] {
   const inbox = roleFolder(s, accountId, "inbox");
   const at = (e: string) => e.toLowerCase().endsWith(`@${domain}`);
-  return s.messages.filter((m) => m.folderId === inbox?.id && [...m.to, ...m.cc].some((a) => at(a.email)));
+  return s.messages.filter(
+    (m) => m.folderId === inbox?.id && !isSetApart(s, m.id) && [...m.to, ...m.cc].some((a) => at(a.email)),
+  );
 }
 
 export function summaryOf(m: MessageDetail): MessageSummary {
@@ -118,27 +121,33 @@ export function createMailHandlers(store: MockStore): Pick<CommandHandlers, Mail
       return s.folders
         .filter((f) => accountId === null || f.accountId === accountId)
         .map((f): Folder => {
-          const inFolder = s.messages.filter((m) => m.folderId === f.id);
+          // Decision 39: Postvak IN leaves out newsletters set apart; muted ones never count as unread.
+          const inFolder = s.messages.filter((m) => m.folderId === f.id && !(f.role === "inbox" && isSetApart(s, m.id)));
           return {
             ...f,
             synced: f.synced ?? true,
             total: inFolder.length,
-            unread: inFolder.filter((m) => m.unread).length,
+            unread: inFolder.filter((m) => m.unread && !isMuted(s, m.id)).length,
           };
         });
     },
     list_messages: ({ folderId, offset, limit }) => {
       const s = store.get();
       const inboxes = inboxIds(s);
-      const list = s.messages.filter((m) =>
-        folderId === ALL_INBOXES_ID ? inboxes.has(m.folderId) : m.folderId === folderId,
+      const isInbox = folderId === ALL_INBOXES_ID || inboxes.has(folderId);
+      const list = s.messages.filter(
+        (m) =>
+          (folderId === ALL_INBOXES_ID ? inboxes.has(m.folderId) : m.folderId === folderId) &&
+          !(isInbox && isSetApart(s, m.id)),
       );
       return newestFirst(list).slice(offset, offset + limit).map(summaryOf);
     },
     get_message: ({ messageId, showRemoteImages }) => {
-      const m = store.get().messages.find((x) => x.id === messageId);
+      const s = store.get();
+      const m = s.messages.find((x) => x.id === messageId);
       if (!m) throw mockError("VEM-STORE-READ-01", undefined, `message ${messageId}`);
-      return { ...m, remoteImagesShown: showRemoteImages && m.hasRemoteImages };
+      const list = listOf(s, m.id);
+      return { ...m, remoteImagesShown: showRemoteImages && m.hasRemoteImages, list: list ? mailingList(s, list) : null };
     },
     set_read: ({ messageIds, read }) => {
       patchMessages(store, messageIds, (m) => ({ ...m, unread: !read }));

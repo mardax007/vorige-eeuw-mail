@@ -11,6 +11,7 @@ import { formatAddressList } from "../compose/address";
 import { displayName, formatBytes, readableDate } from "../format";
 import { useApp } from "../state/AppContext";
 import { InviteBox } from "./InviteBox";
+import { useUnsubscribe } from "./lists/useUnsubscribe";
 import { LabelMenu } from "./LabelMenu";
 import { MailFrame } from "./MailFrame";
 import { MoveMenu } from "./MoveMenu";
@@ -33,7 +34,7 @@ type Panel = "none" | "label" | "move";
 
 /** The open message: one row of labelled buttons, who sent it, and the body. */
 export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) {
-  const { tags, folders, settings, look, showError, compose, reload, appInfo } = useApp();
+  const { tags, folders, settings, look, showError, compose, reload, appInfo, setLocation } = useApp();
   const { remove, move, respond, isForwarding } = useMessageActions();
   const [message, setMessage] = useState<MessageDetail | null>(null);
   const [loadError, setLoadError] = useState<VemError | null>(null);
@@ -66,6 +67,8 @@ export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) 
     },
     [messageId, reload, showError],
   );
+  // Decision 39: the newsletter line above the message can unsubscribe right here.
+  const unsubscribe = useUnsubscribe(() => void load(showImages));
 
   useEffect(() => {
     setMessage(null);
@@ -252,6 +255,37 @@ export function ReadingPane({ messageId, onBack, onRemoved }: ReadingPaneProps) 
           {warningText(w)}
         </p>
       ))}
+      {message.list && (
+        <div className="list-line no-print">
+          <span>
+            <Icon name="newsletter" /> {t("lists.line", { name: message.list.name })}
+          </span>
+          {message.list.unsubscribe && !message.list.unsubscribedAt && (
+            <button
+              type="button"
+              disabled={unsubscribe.isBusy}
+              onClick={() => message.list && unsubscribe.ask(message.list)}
+            >
+              {unsubscribe.isBusy ? t("lists.unsubscribing") : t("lists.unsubscribe")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              message.list &&
+              setLocation({ kind: "list", accountId: message.accountId, listId: message.list.id, name: message.list.name })
+            }
+          >
+            {t("lists.openList")}
+          </button>
+        </div>
+      )}
+      {unsubscribe.done && (
+        <p className="calm-line no-print" role="status">
+          {unsubscribe.done}
+        </p>
+      )}
+      {unsubscribe.dialog}
       {message.invite && <InviteBox invite={message.invite} attachments={message.attachments} />}
       {message.html && message.hasRemoteImages && !message.remoteImagesShown && (
         <div className="images-blocked no-print">

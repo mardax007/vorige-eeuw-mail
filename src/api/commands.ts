@@ -21,6 +21,9 @@ import type {
   ImportSource,
   ImportTarget,
   LastCopy,
+  ListPlace,
+  ListsPlace,
+  MailingList,
   MessageDetail,
   MessageSummary,
   OriginalCopy,
@@ -34,6 +37,7 @@ import type {
   SignIn,
   Tag,
   UndoToken,
+  Unsubscribed,
 } from "./types";
 
 /** The folder id of the unified "Alle postvakken" view (C7). */
@@ -74,6 +78,20 @@ export interface CommandMap {
     args: { accountId: string; domain: string; offset: number; limit: number };
     result: MessageSummary[];
   };
+  /** Decision 39: "Nieuwsbrieven" per mailbox that has any. */
+  list_lists_places: { args: NoArgs; result: ListsPlace[] };
+  list_mailing_lists: { args: { accountId: string }; result: MailingList[] };
+  get_mailing_list: { args: { listId: string }; result: MailingList };
+  list_list_messages: { args: { listId: string; offset: number; limit: number }; result: MessageSummary[] };
+  /** "server" moves the list's mail into "Nieuwsbrieven" on the server; back moves it back. */
+  set_list_place: { args: { listId: string; place: ListPlace }; result: void };
+  set_list_muted: { args: { listId: string; muted: boolean }; result: void };
+  /** Every message of the list to Verwijderde items; alsoNew: its new mail from now on too. */
+  delete_list_mail: { args: { listId: string; alsoNew: boolean }; result: UndoToken };
+  set_list_delete_new: { args: { listId: string; on: boolean }; result: void };
+  unsubscribe_list: { args: { listId: string }; result: Unsubscribed };
+  /** Opens the list's own unsubscribe page in the browser (the address comes from its headers). */
+  open_unsubscribe_page: { args: { listId: string }; result: void };
 
   list_folders: { args: { accountId: string | null }; result: Folder[] };
   list_messages: {

@@ -47,6 +47,50 @@ export interface DomainInbox {
   unread: number;
 }
 
+/** Where a newsletter's mail shows (decision 39). */
+export type ListPlace = "inbox" | "app" | "server";
+
+/** How "Afmelden" works for a newsletter, best first. */
+export type UnsubscribeWay = "oneClick" | "mail" | "web";
+
+/** One newsletter or mailing list of a mailbox, as "Nieuwsbrieven" shows it (decision 39). */
+export interface MailingList {
+  id: string;
+  accountId: string;
+  /** The list's own name, else the sender's name, else its address. */
+  name: string;
+  sender: string;
+  /** Messages of the list outside Verwijderde items and Ongewenste e-mail. */
+  count: number;
+  /** Unread among them; 0 for a muted list. */
+  unread: number;
+  newest: string;
+  place: ListPlace;
+  muted: boolean;
+  /** New mail of the list goes to Verwijderde items by itself. */
+  deleteNew: boolean;
+  unsubscribe: UnsubscribeWay | null;
+  unsubscribedAt: string | null;
+  /** Imported mail kept on this computer: no "Nieuwsbrieven" folder on a server. */
+  isLocal: boolean;
+}
+
+/** "Nieuwsbrieven" of one mailbox in the folder pane. */
+export interface ListsPlace {
+  accountId: string;
+  lists: number;
+  /** Unread mail in the lists set apart from Postvak IN, muted ones not counted. */
+  unread: number;
+  /** The mailbox's own "Nieuwsbrieven" folder on the server, shown as this place. */
+  folderId: string | null;
+}
+
+/** What "Afmelden" did. */
+export type Unsubscribed =
+  | { kind: "done" }
+  | { kind: "mailQueued"; outboxId: string }
+  | { kind: "openWeb"; url: string };
+
 export interface Folder {
   id: string;
   accountId: string;
@@ -131,6 +175,8 @@ export interface MessageDetail extends MessageSummary {
   invite?: Invite | null;
   /** Where the server delivered the message (Delivered-To), lower case (decision 32). */
   deliveredTo?: string[];
+  /** The newsletter this message belongs to, for the line above it (decision 39). */
+  list?: MailingList | null;
 }
 
 export type SearchScope =

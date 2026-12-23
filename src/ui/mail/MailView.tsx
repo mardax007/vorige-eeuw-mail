@@ -9,6 +9,8 @@ import { useBackStep } from "../common/useBackStep";
 import { folderLabel } from "../folders";
 import { useApp, type MailLocation } from "../state/AppContext";
 import { FolderPane } from "./FolderPane";
+import { ListBar } from "./lists/ListBar";
+import { NewslettersView } from "./lists/NewslettersView";
 import { MessageList, type ListItem } from "./MessageList";
 import { OutboxView } from "./OutboxView";
 import { ReadingPane } from "./ReadingPane";
@@ -22,6 +24,8 @@ function locationTitle(location: MailLocation, folder: Folder | undefined, tagNa
   if (location.kind === "outbox") return t("folder.outbox");
   if (location.kind === "tag") return tagName ?? t("folder.tags");
   if (location.kind === "domain") return t("folder.domainInbox", { domain: location.domain });
+  if (location.kind === "lists") return t("lists.place");
+  if (location.kind === "list") return location.name;
   if (location.folderId === ALL_INBOXES_ID) return t("folder.allInboxes");
   return folder ? folderLabel(folder) : "";
 }
@@ -159,11 +163,14 @@ export function MailView() {
     emptyText = t("search.noneIn", { query: query.trim(), place: choiceLabel(choice, scopeNames) });
   else if (isSearching) emptyText = t("search.none", { query: query.trim() });
   else if (location.kind === "tag") emptyText = t("list.emptyTag");
+  else if (location.kind === "list") emptyText = t("lists.empty");
   else if (app.isSyncing) emptyText = t("list.emptySyncing");
 
   const middle =
     location.kind === "outbox" && !isSearching ? (
       <OutboxView />
+    ) : location.kind === "lists" && !isSearching ? (
+      <NewslettersView accountId={location.accountId} />
     ) : (
       <MessageList
         title={isSearching ? t("search.results") : locationTitle(location, folder, tags.find((x) => location.kind === "tag" && x.id === location.tagId)?.name)}
@@ -180,6 +187,7 @@ export function MailView() {
         onLoadMore={list.loadMore}
         onOpen={open}
         actions={actions}
+        intro={location.kind === "list" && !isSearching ? <ListBar key={location.listId} listId={location.listId} accountId={location.accountId} /> : undefined}
         fetching={isSearching ? [] : fetching}
       />
     );

@@ -15,8 +15,9 @@ use vem_core::engine::Engine;
 use vem_core::error::{Code, VemError};
 use vem_core::model::*;
 use vem_core::store::folders::parse_folder_key;
+use vem_core::store::lists::parse_list_key;
 use vem_core::store::messages::parse_message_key;
-use vem_core::{actions, contacts_sync, import, lookup, parse};
+use vem_core::{actions, contacts_sync, import, lists, lookup, parse};
 
 use crate::AppState;
 use crate::shell::{self, ShellTexts};
@@ -177,6 +178,75 @@ fn list_domain_inboxes(state: State<'_, AppState>) -> R<Vec<DomainInbox>> {
 #[tauri::command]
 fn list_domain_messages(state: State<'_, AppState>, account_id: String, domain: String, offset: u32, limit: u32) -> R<Vec<MessageSummary>> {
     state.engine.store.messages_for_domain(&account_id, &domain, offset, limit.clamp(1, 500))
+}
+
+// ---- newsletters and mailing lists (decision 39) ---------------------------------------
+
+/// "Nieuwsbrieven" per mailbox that has any, for the folder pane.
+#[tauri::command]
+fn list_lists_places(state: State<'_, AppState>) -> R<Vec<ListsPlace>> {
+    state.engine.store.lists_places()
+}
+
+#[tauri::command]
+fn list_mailing_lists(state: State<'_, AppState>, account_id: String) -> R<Vec<MailingList>> {
+    state.engine.store.mailing_lists(&account_id)
+}
+
+#[tauri::command]
+fn get_mailing_list(state: State<'_, AppState>, list_id: String) -> R<MailingList> {
+    state.engine.store.mailing_list(parse_list_key(&list_id)?)
+}
+
+#[tauri::command]
+fn list_list_messages(state: State<'_, AppState>, list_id: String, offset: u32, limit: u32) -> R<Vec<MessageSummary>> {
+    state.engine.store.messages_in_list(parse_list_key(&list_id)?, offset, limit.clamp(1, 500))
+}
+
+#[tauri::command]
+fn set_list_place(app: AppHandle, state: State<'_, AppState>, list_id: String, place: ListPlace) -> R<()> {
+    let t = lists::set_place(&state.engine.store, &list_id, place)?;
+    notify_touched(&app, &state, &t);
+    Ok(())
+}
+
+#[tauri::command]
+fn set_list_muted(app: AppHandle, state: State<'_, AppState>, list_id: String, muted: bool) -> R<()> {
+    let t = lists::set_muted(&state.engine.store, &list_id, muted)?;
+    notify_touched(&app, &state, &t);
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_list_mail(app: AppHandle, state: State<'_, AppState>, list_id: String, also_new: bool) -> R<UndoToken> {
+    let (tok, t) = lists::delete_all(&state.engine.store, &list_id, also_new)?;
+    notify_touched(&app, &state, &t);
+    Ok(tok)
+}
+
+#[tauri::command]
+fn set_list_delete_new(app: AppHandle, state: State<'_, AppState>, list_id: String, on: bool) -> R<()> {
+    let t = lists::set_delete_new(&state.engine.store, &list_id, on)?;
+    notify_touched(&app, &state, &t);
+    Ok(())
+}
+
+#[tauri::command]
+async fn unsubscribe_list(state: State<'_, AppState>, list_id: String) -> R<Unsubscribed> {
+    state.engine.unsubscribe(&list_id).await
+}
+
+/// The list's own unsubscribe page in the browser, after the screen said so. The address comes
+/// from the list's headers, never from the screen.
+#[tauri::command]
+fn open_unsubscribe_page(app: AppHandle, state: State<'_, AppState>, list_id: String) -> R<()> {
+    let row = state.engine.store.list_row(parse_list_key(&list_id)?)?;
+    let url = row.unsub_web.filter(|u| {
+        let u = u.to_ascii_lowercase();
+        u.starts_with("https://") || u.starts_with("http://")
+    });
+    let url = url.ok_or_else(|| app_error("no unsubscribe page"))?;
+    app.opener().open_url(&url, None::<&str>).map_err(|e| app_error(e.to_string()))
 }
 
 #[tauri::command]
@@ -929,6 +999,16 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         set_account_addresses,
         list_domain_inboxes,
         list_domain_messages,
+        list_lists_places,
+        list_mailing_lists,
+        get_mailing_list,
+        list_list_messages,
+        set_list_place,
+        set_list_muted,
+        delete_list_mail,
+        set_list_delete_new,
+        unsubscribe_list,
+        open_unsubscribe_page,
         list_folders,
         list_messages,
         get_message,

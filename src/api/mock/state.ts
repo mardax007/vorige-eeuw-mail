@@ -3,6 +3,8 @@ import type {
   Contact,
   Draft,
   Folder,
+  ListPlace,
+  UnsubscribeWay,
   ImportProgress,
   MessageDetail,
   OriginalCopy,
@@ -25,8 +27,26 @@ export interface MockOutbox {
   draft: Draft;
 }
 
+/** A newsletter as the mock keeps it; its counts are worked out when listed (decision 39). */
+export interface MockList {
+  id: string;
+  accountId: string;
+  name: string;
+  sender: string;
+  place: ListPlace;
+  muted: boolean;
+  deleteNew: boolean;
+  unsubscribe: UnsubscribeWay | null;
+  unsubscribedAt: string | null;
+}
+
 export interface MockState {
   accounts: Account[];
+  lists: MockList[];
+  /** Message id to list id. */
+  messageLists: Record<string, string>;
+  /** The "Nieuwsbrieven" folder per mailbox, once made. */
+  listsFolders: Record<string, string>;
   folders: MockFolder[];
   messages: MessageDetail[];
   tags: Tag[];

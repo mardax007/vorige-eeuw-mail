@@ -725,3 +725,75 @@
     border-right: none;
   }
 }
+
+/* Newsletters and mailing lists (decision 39) */
+
+.list-intro {
+  margin: 0;
+  padding: 10px 18px;
+  color: var(--ink-soft);
+}
+
+.list-bar {
+  padding: 10px 18px 14px;
+  border-bottom: 1px solid var(--line-quiet);
+  background: var(--surface);
+}
+
+.list-bar > .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 0;
+}
+
+.list-sender {
+  margin: 4px 0 8px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.list-bar .button-row {
+  margin: 8px 0;
+}
+
+.list-bar .list-where {
+  margin: 12px 0 0;
+}
+
+.list-hint {
+  display: block;
+}
+
+.list-rule button {
+  margin-left: 6px;
+}
+
+.list-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+}
+
+.list-line > span {
+  flex: 1 1 14em;
+}
+
+/* A choice with a second line under it: the tick stays by the first line, a little room between. */
+.list-where .check-row {
+  align-items: flex-start;
+  margin: 8px 0;
+}
+
+.list-where .check-row input {
+  margin-top: 1px;
+}
+
+.list-where .list-hint {
+  margin-top: 2px;
+}
