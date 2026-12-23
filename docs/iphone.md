@@ -22,6 +22,11 @@ The iPhone is on the USB cable and unlocked.
 1. WSL has Rust with the target `aarch64-apple-ios`, Swift, `libimobiledevice-utils` and xtool, and
    `xtool setup` was done with an Apple account and `Xcode.xip`. The Tessa runbook describes the last
    three. The Apple password is typed into xtool by Martijn, never by a script or by Claude Code.
+   xtool must be 1.26.0 or later; older ones stop at "Provisioning" without a device token. It stands
+   beside the older one as `~/.local/bin/xtool-1.26.0`, and the install script takes the newest there.
+   It asks `ani.sidestore.io` for that token, which sees an Apple device identifier, never the password.
+   When Apple says "Your session has expired", Martijn signs in again:
+   `~/.local/bin/xtool-1.26.0 auth login --mode password`.
 2. Windows has Apple's driver (iTunes or Apple Devices), and the phone trusts this PC.
 3. WSL reaches the phone through that driver, by one port. `scripts/iphone-install.sh` prints the
    `netsh interface portproxy` command when the port is not open; it needs an administrator.

@@ -18,4 +18,7 @@ if [ -z "$(timeout 15 idevice_id -l 2> /dev/null)" ]; then
   exit 1
 fi
 
-xtool install --usb "$ipa"
+# 1.26.0 or later: older ones cannot get the device token Apple asks for (docs/iphone.md). It may
+# stand beside another xtool as ~/.local/bin/xtool-<version>.
+xtool="$(find "$HOME/.local/bin" -maxdepth 1 -name 'xtool-*' | sort -V | tail -n 1)"
+"${xtool:-xtool}" install --usb "$ipa"
