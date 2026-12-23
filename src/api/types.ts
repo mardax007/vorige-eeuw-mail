@@ -460,7 +460,7 @@ export interface UpdateOffer {
 /** Where imported mail goes (start_import). Added by the screens. */
 export type ImportTarget = { kind: "local" } | { kind: "mailbox"; accountId: string };
 
-/** Result of pair_phone. Added by the screens. */
+/** Result of pair_phone and phone_app_code. Added by the screens. */
 export interface PairInfo {
   /** SVG markup of the QR code; shown only as an image, never as HTML. */
   qrSvg: string;

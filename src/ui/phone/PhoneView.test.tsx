@@ -95,3 +95,53 @@ describe("Telefoon koppelen on the phone", () => {
     expect(screen.queryByRole("button", { name: "Code scannen" })).toBeNull();
   });
 });
+
+describe("Telefoon koppelen on the PC: the app for the phone", () => {
+  const APP_CODE = "Code om de app op een Android-telefoon te zetten";
+  const PAIR_CODE = "Code om de telefoon te koppelen";
+
+  async function openOnPc() {
+    const user = userEvent.setup();
+    render(<App />);
+    await openPhonePage(user, await screen.findByRole("navigation", { name: "Mappen" }));
+    await screen.findByRole("heading", { name: "Telefoon koppelen" });
+    return user;
+  }
+
+  it("shows the code that downloads the app at once", async () => {
+    await openOnPc();
+    expect(await screen.findByRole("img", { name: APP_CODE })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: PAIR_CODE })).toBeNull();
+  });
+
+  it("never shows two codes at once: making the pairing code puts the app's code away", async () => {
+    vi.spyOn(api, "phonePaired").mockResolvedValue(false);
+    const user = await openOnPc();
+    await screen.findByRole("img", { name: APP_CODE });
+    await user.click(screen.getByRole("button", { name: "Code maken" }));
+    expect(await screen.findByRole("img", { name: PAIR_CODE })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: APP_CODE })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Code voor de app tonen" }));
+    expect(await screen.findByRole("img", { name: APP_CODE })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: PAIR_CODE })).toBeNull();
+  });
+
+  it("keeps the app's code behind its button once a phone is linked", async () => {
+    vi.spyOn(api, "phonePaired").mockResolvedValue(true);
+    const user = await openOnPc();
+    await user.click(await screen.findByRole("button", { name: "Code voor de app tonen" }));
+    expect(await screen.findByRole("img", { name: APP_CODE })).toBeTruthy();
+  });
+
+  it("leaves the part out in a build that has no download address", async () => {
+    vi.spyOn(api, "phoneAppCode").mockResolvedValue(null);
+    await openOnPc();
+    await screen.findByRole("button", { name: "Code maken" });
+    expect(screen.queryByRole("heading", { name: "De app op uw telefoon zetten" })).toBeNull();
+  });
+
+  it("is not on the phone itself", async () => {
+    await openOnPhone();
+    expect(screen.queryByRole("heading", { name: "De app op uw telefoon zetten" })).toBeNull();
+  });
+});

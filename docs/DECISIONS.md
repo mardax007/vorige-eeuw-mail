@@ -305,9 +305,22 @@ one by itself.
   confirmed by the user; the user name shows only after a refused login; after the first mailbox a
   step names what is left to bring over, and only when there is something.
 
+- **Decision 41, a code that downloads the app (Martijn, 23 December 2026: "On the phone koppelen
+  menu, I want a QR code that I can scan that downloads the apk on android").** "Telefoon koppelen"
+  on the PC shows a code with the fixed address of the newest APK on GitHub, for the phone's own
+  camera. Claude's choices: one code on screen at a time, so nobody scans the wrong one; once a
+  phone is linked the code sits behind "Code voor de app tonen"; the page says it does not work on
+  an iPhone. The PC app itself contacts nothing for it.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
+
+- **An iPhone app?** Martijn asked for one on 23 December 2026; it goes against the earlier choice
+  "No macOS, Linux or iPhone". An iPhone app cannot be built on Windows: it needs a Mac, or GitHub's
+  macOS machines. Installing it needs an Apple account of Martijn's: a free one signs an app for 7
+  days at a time, the paid developer programme makes TestFlight possible for the family. In the code
+  it needs at least the iPhone's Keychain for passwords and another way to update.
 
 ## Build choices (16 November 2026, Claude Code; Martijn may overrule any of them)
 
@@ -466,3 +479,4 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-29 | Decision 38: agent access over MCP for chosen own addresses, behind a hidden menu (Martijn) |
 | 2026-11-30 | Decision 39: newsletters recognised and gathered; per list apart (app or server), Stil, Alles verwijderen (also new mail) and Afmelden (one-click when checked) (Martijn) |
 | 2026-12-23 | Decision 40: the setup screen looks on the PC for the addresses and settings of other mail programs (Martijn); saved passwords stay unread and Thunderbird unsearched (Claude Code's reading) |
+| 2026-12-23 | Decision 41: "Telefoon koppelen" shows a code that downloads the Android app (Martijn); an iPhone app is open |

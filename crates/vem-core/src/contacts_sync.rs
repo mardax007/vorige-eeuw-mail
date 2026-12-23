@@ -81,8 +81,7 @@ pub fn pair_code(store: &Store, secrets: &Secrets, account_id: &str) -> Result<P
 pub fn pair(store: &Store, secrets: &Secrets, account_id: &str) -> Result<String> {
     let code = pair_code(store, secrets, account_id)?;
     let text = serde_json::to_string(&code).map_err(|_| VemError::new(Code::AppCmd01))?;
-    let qr = qrcode::QrCode::new(text.as_bytes()).map_err(|_| VemError::new(Code::AppCmd01).with_detail("qr"))?;
-    Ok(qr.render::<qrcode::render::svg::Color>().min_dimensions(280, 280).quiet_zone(true).build())
+    crate::qr::svg(&text)
 }
 
 /// The phone side: the text of the QR code the PC showed. The mailbox in the code must already be

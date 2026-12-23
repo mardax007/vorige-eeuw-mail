@@ -944,6 +944,13 @@ pub struct PairInfo {
     qr_svg: String,
 }
 
+/// The code that downloads the Android app. None in a build without releases of its own.
+#[tauri::command]
+fn phone_app_code() -> R<Option<PairInfo>> {
+    let Some(url) = option_env!("VEM_UPDATE_URL").and_then(vem_core::apk_update::apk_url) else { return Ok(None) };
+    Ok(Some(PairInfo { qr_svg: vem_core::qr::svg(&url)? }))
+}
+
 #[tauri::command]
 fn pair_phone(state: State<'_, AppState>) -> R<PairInfo> {
     let store = &state.engine.store;
@@ -1074,6 +1081,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         send_wish,
         help_report,
         pair_phone,
+        phone_app_code,
         pair_with_code,
         unpair_phone,
         quit_app,

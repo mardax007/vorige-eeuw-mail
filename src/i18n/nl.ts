@@ -518,7 +518,13 @@ export const nl = {
 
   // Phone
   "phone.title": "Telefoon koppelen",
-  "phone.text": "Open Vorige Eeuw Mail op uw telefoon, kies daar Telefoon koppelen en richt de camera op deze code. Uw contactpersonen komen dan ook op de telefoon.",
+  "phone.text": "Kies hieronder Code maken. Open dan Vorige Eeuw Mail op uw telefoon, kies daar Telefoon koppelen en richt de camera op de code. Uw contactpersonen komen dan ook op de telefoon.",
+  "phone.appTitle": "De app op uw telefoon zetten",
+  "phone.appText":
+    "Richt de camera van uw Android-telefoon op deze code en tik op de link. Open daarna het opgehaalde bestand en kies Installeren. Vraagt de telefoon om toestemming, sta het dan toe. Op een iPhone werkt deze app niet.",
+  "phone.appQrAlt": "Code om de app op een Android-telefoon te zetten",
+  "phone.appShow": "Code voor de app tonen",
+  "phone.pairTitle": "De telefoon koppelen",
   "phone.make": "Code maken",
   "phone.qrAlt": "Code om de telefoon te koppelen",
   "phone.unpair": "Koppeling verbreken",

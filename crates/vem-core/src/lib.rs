@@ -21,6 +21,7 @@ pub mod model;
 pub mod oauth;
 pub mod parse;
 pub mod pcscan;
+pub mod qr;
 pub mod report;
 pub mod rich;
 pub mod sanitize;

@@ -32,9 +32,18 @@ pub struct AndroidRelease {
     pub signature: String,
 }
 
+/// What the release workflow calls the APK (.github/workflows/release.yml).
+const APK_NAME: &str = "vorige-eeuw-mail.apk";
+
 /// `android.json` sits next to the Windows `latest.json` in the same release.
 pub fn release_url(windows_url: &str) -> Option<String> {
     windows_url.strip_suffix("latest.json").map(|base| format!("{base}android.json"))
+}
+
+/// The Android app in the newest release: the address stays the same with every release, so a
+/// phone that scans it always gets the newest one.
+pub fn apk_url(windows_url: &str) -> Option<String> {
+    windows_url.strip_suffix("latest.json").map(|base| format!("{base}{APK_NAME}"))
 }
 
 /// "0.2.0" is newer than "0.1.9". Anything after `-` or `+` is ignored; a version that does not
@@ -141,6 +150,11 @@ mod tests {
             Some("https://github.com/o/r/releases/latest/download/android.json")
         );
         assert_eq!(release_url("https://example.test/other.json"), None);
+        assert_eq!(
+            apk_url("https://github.com/o/r/releases/latest/download/latest.json").as_deref(),
+            Some("https://github.com/o/r/releases/latest/download/vorige-eeuw-mail.apk")
+        );
+        assert_eq!(apk_url("https://example.test/other.json"), None);
     }
 
     #[test]

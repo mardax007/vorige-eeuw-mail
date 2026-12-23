@@ -26,6 +26,7 @@ type AppCommands =
   | "send_wish"
   | "help_report"
   | "pair_phone"
+  | "phone_app_code"
   | "phone_paired"
   | "phone_last_copy"
   | "pair_with_code"
@@ -232,6 +233,7 @@ export function createAppHandlers(store: MockStore): Pick<CommandHandlers, AppCo
       store.set((s) => ({ ...s, phonePaired: true }));
       return { qrSvg: SAMPLE_QR };
     },
+    phone_app_code: () => ({ qrSvg: SAMPLE_QR }),
     // The phone side: anything that is not JSON is not our code.
     pair_with_code: ({ text }) => {
       if (!text.trim().startsWith("{")) throw mockError("VEM-PAIR-READ-01");

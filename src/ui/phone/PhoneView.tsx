@@ -5,14 +5,11 @@ import { readableDate } from "../format";
 import { askCamera, openAppSettings, scanCode, stopScan } from "../../api/scanner";
 import { t } from "../../i18n";
 import { useApp } from "../state/AppContext";
+import { AppCode } from "./AppCode";
+import { qrImageSrc } from "./qrImage";
 
 /** While a code is on screen, how often to look whether the phone has been linked. */
 export const PAIR_CHECK_MS = 3000;
-
-/** The QR code as a picture. It is never put into the page as HTML. */
-export function qrImageSrc(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
 
 /** "Telefoon koppelen": the PC shows a code, the phone scans it. */
 export function PhoneView() {
@@ -60,6 +57,9 @@ function PcCode() {
   const [qrSvg, setQrSvg] = useState<string | null>(null);
   const [isPaired, setIsPaired] = useState(false);
   const [isUnpaired, setIsUnpaired] = useState(false);
+  // The app's own code is open until a phone is linked; one code on screen at a time, so nobody
+  // scans the wrong one. Null until it is known whether a phone is linked.
+  const [isAppCodeOpen, setIsAppCodeOpen] = useState<boolean | null>(null);
   // Goes up on every question and on every change: an older answer can no longer flip the screen.
   const request = useRef(0);
   // A failing look every few seconds is said once, not every time.
@@ -73,6 +73,7 @@ function PcCode() {
         if (token !== request.current) return;
         isPollErrorShown.current = false;
         setIsPaired(paired);
+        setIsAppCodeOpen((open) => open ?? !paired);
       } catch (e: unknown) {
         if (token !== request.current) return;
         if (isPoll && isPollErrorShown.current) return;
@@ -100,11 +101,17 @@ function PcCode() {
     try {
       setIsUnpaired(false);
       setQrSvg((await api.pairPhone()).qrSvg);
+      setIsAppCodeOpen(false);
     } catch (e: unknown) {
       showError(e);
       return;
     }
     await checkPaired();
+  };
+
+  const showAppCode = () => {
+    setQrSvg(null);
+    setIsAppCodeOpen(true);
   };
 
   const unpair = async () => {
@@ -122,6 +129,7 @@ function PcCode() {
   return (
     <section className="page phone">
       <h2>{t("phone.title")}</h2>
+      <AppCode isOpen={isAppCodeOpen === true} onOpen={showAppCode} />
       {/* Once the phone has scanned it, the code has done its work: say so instead. */}
       {isPaired && (
         <p className="calm-line" role="status">

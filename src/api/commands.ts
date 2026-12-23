@@ -169,6 +169,8 @@ export interface CommandMap {
   send_wish: { args: { text: string }; result: void };
   help_report: { args: NoArgs; result: string };
   pair_phone: { args: NoArgs; result: PairInfo };
+  /** The code with the download address of the Android app; null in a build without releases. */
+  phone_app_code: { args: NoArgs; result: PairInfo | null };
   phone_paired: { args: NoArgs; result: boolean };
   /** When the paired phone last had all mail kept on this PC; null before the first copy. */
   phone_last_copy: { args: NoArgs; result: LastCopy | null };

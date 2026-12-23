@@ -183,6 +183,7 @@ export const api = {
   sendWish: (text: string) => call("send_wish", { text }),
   helpReport: () => call("help_report", undefined),
   pairPhone: () => call("pair_phone", undefined),
+  phoneAppCode: () => call("phone_app_code", undefined),
   phonePaired: () => call("phone_paired", undefined),
   phoneLastCopy: () => call("phone_last_copy", undefined),
   pairWithCode: (text: string) => call("pair_with_code", { text }),

@@ -52,7 +52,9 @@ Windows 10 heeft geen Slim app-beheer; daar hoeft u niets te doen.
 
 Vorige Eeuw Mail staat niet in de Play Store. Martijn stuurt u een link naar het bestand.
 
-1. Tik op de link en kies **vorige-eeuw-mail.apk**. Uw telefoon haalt het op.
+1. Tik op de link en kies **vorige-eeuw-mail.apk**. Uw telefoon haalt het op. Staat het programma al
+   op uw pc, dan kan het ook zo: kies daar **Telefoon koppelen** en richt de camera van de telefoon
+   op de code onder *De app op uw telefoon zetten*.
 2. Tik op het opgehaalde bestand (bovenaan bij de meldingen, of in **Downloads**).
 3. De eerste keer zegt Android dat installeren uit deze bron niet mag. Tik op **Instellingen**,
    zet **Toestaan van deze bron** aan en ga terug. *(schermafdruk: `android-1-bron.png`)*
