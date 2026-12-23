@@ -251,10 +251,12 @@ fn open_outside(app: &AppHandle, url: &tauri::Url) {
 pub fn create_main_window(app: &AppHandle, visible: bool) -> tauri::Result<()> {
     let nav_app = app.clone();
     let new_app = app.clone();
-    let w = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default())
-        .title("Vorige Eeuw Mail")
-        .inner_size(1280.0, 820.0)
-        .min_inner_size(640.0, 520.0)
+    let window = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::default()).title("Vorige Eeuw Mail");
+    // Only on the PC: an iPhone would make the window this wide and show a part of it. A phone
+    // fills its screen.
+    #[cfg(desktop)]
+    let window = window.inner_size(1280.0, 820.0).min_inner_size(640.0, 520.0);
+    let w = window
         .visible(visible)
         .on_navigation(move |url| {
             if is_app_url(url) {
