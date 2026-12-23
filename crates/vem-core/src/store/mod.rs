@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS folders (
     selectable INTEGER NOT NULL DEFAULT 1,
     keywords_ok INTEGER NOT NULL DEFAULT 0,
     server_total INTEGER,
+    incomplete INTEGER NOT NULL DEFAULT 0,
     UNIQUE(account_id, name)
 );
 CREATE TABLE IF NOT EXISTS messages (
@@ -266,7 +267,8 @@ impl Store {
 
 /// Columns added after the first version. `CREATE TABLE IF NOT EXISTS` leaves an older index's
 /// tables as they were, so each new column is added when it is not there yet.
-const ADDED_COLUMNS: [(&str, &str, &str); 4] = [
+const ADDED_COLUMNS: [(&str, &str, &str); 5] = [
+    ("folders", "incomplete", "INTEGER NOT NULL DEFAULT 0"),
     ("accounts", "addresses_json", "TEXT"),
     ("messages", "delivered_to", "TEXT"),
     ("messages", "list_id", "INTEGER"),
@@ -341,14 +343,17 @@ mod tests {
     addresses_json TEXT", "").replace(",
     delivered_to TEXT,
     list_id INTEGER,
-    list_checked INTEGER NOT NULL DEFAULT 0", "");
+    list_checked INTEGER NOT NULL DEFAULT 0", "").replace("    incomplete INTEGER NOT NULL DEFAULT 0,\n", "");
+            assert!(!old.contains("incomplete"));
             assert!(!old.contains("delivered_to") && !old.contains("list_checked"));
             db.execute_batch(&old).unwrap();
             db.execute_batch("PRAGMA user_version=1;
-                INSERT INTO accounts (id, display_name, email, kind, created_at) VALUES ('a', 'Ria', 'ria@icloud.com', 'imap', 0);").unwrap();
+                INSERT INTO accounts (id, display_name, email, kind, created_at) VALUES ('a', 'Ria', 'ria@icloud.com', 'imap', 0);
+                INSERT INTO folders (id, account_id, name, uidvalidity) VALUES (1, 'a', 'INBOX', 7);").unwrap();
         }
         let s = Store::open(dir.path()).unwrap();
         assert_eq!(s.account("a").unwrap().addresses, Vec::<String>::new());
+        assert!(s.folder(1).unwrap().sync.fetched(), "a folder that was in is not fetched again");
         s.set_account_addresses("a", &["info@familie.nl".into()]).unwrap();
         assert_eq!(s.account("a").unwrap().addresses, ["info@familie.nl"]);
         let v: i64 = s.db().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();

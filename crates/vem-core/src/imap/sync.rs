@@ -14,6 +14,9 @@ use crate::store::{NewMessage, Store};
 
 /// Fetch this many messages per command, so one huge folder does not hold one giant reply.
 pub const FETCH_CHUNK: usize = 200;
+/// During a first fetch the screens hear of the first part and then of every fifth: each time
+/// they read their lists again.
+const TELL_EVERY: usize = 5;
 
 #[derive(Debug, Default, Clone)]
 pub struct SyncReport {
@@ -37,7 +40,8 @@ impl SyncReport {
 pub enum Progress {
     /// The folder list is stored and a shown folder came or went.
     FolderList,
-    /// One folder is up to date and its messages changed (or it was fetched for the first time).
+    /// One folder is up to date and its messages changed (or it was fetched for the first time),
+    /// or a first fetch stored another part of it.
     Folder(i64),
 }
 
@@ -69,8 +73,8 @@ pub async fn sync_account_with_progress(
     // Postvak IN first: that is where people look.
     infos.sort_by_key(|f| if f.role == Some(FolderRole::Inbox) { 0 } else { 1 });
     for f in infos {
-        let never_fetched = f.sync.uidvalidity.is_none();
-        let r = sync_folder(store, imap, &f, first_run).await?;
+        let never_fetched = !f.sync.fetched();
+        let r = sync_folder_with_progress(store, imap, &f, first_run, progress).await?;
         // A folder fetched for the first time counts as changed even when it is empty: the screens
         // stop saying "being fetched" for it.
         if never_fetched || r.changed_folders.contains(&f.id) {
@@ -108,13 +112,29 @@ async fn sync_folder_list(store: &Store, imap: &mut Imap, account_id: &str) -> R
 }
 
 /// One folder: UIDVALIDITY check, new messages, then flags and deletions of known ones.
-pub async fn sync_folder(store: &Store, imap: &mut Imap, f: &FolderInfo, first_run: bool) -> Result<SyncReport> {
+/// `progress` hears of each part of a first fetch.
+async fn sync_folder_with_progress(
+    store: &Store,
+    imap: &mut Imap,
+    f: &FolderInfo,
+    first_run: bool,
+    progress: &(dyn Fn(Progress) + Send + Sync),
+) -> Result<SyncReport> {
     let state = imap.open(&f.name, false).await?;
     let mut report = SyncReport::default();
-    if f.sync.uidvalidity.is_some() && state.uidvalidity != f.sync.uidvalidity {
+    let renumbered = f.sync.uidvalidity.is_some() && state.uidvalidity != f.sync.uidvalidity;
+    if renumbered {
         // The server renumbered the folder: everything cached for it is invalid.
         store.reset_folder(f.id)?;
         report.changed_folders.insert(f.id);
+    }
+    // Until a folder is in completely its mail is mail that was already there, also after a
+    // restart halfway: no notification for it. The numbering is stored before the first message,
+    // so a fetch that breaks off goes on, and a renumbering in between is noticed.
+    let first_fetch = !f.sync.fetched() || renumbered;
+    if first_fetch {
+        let started = FolderSync { uidvalidity: state.uidvalidity, incomplete: true, ..FolderSync::default() };
+        store.set_folder_sync(f.id, &started)?;
     }
     store.set_folder_keywords_ok(f.id, state.keywords_ok)?;
     let known = store.uids_in_folder(f.id)?;
@@ -122,7 +142,10 @@ pub async fn sync_folder(store: &Store, imap: &mut Imap, f: &FolderInfo, first_r
 
     if state.exists > 0 {
         let unchanged_next = f.sync.uidnext.is_some() && f.sync.uidnext == state.uidnext && !known.is_empty();
-        if !unchanged_next {
+        if first_fetch {
+            fetch_missing(store, imap, f, &known, progress).await?;
+            report.changed_folders.insert(f.id);
+        } else if !unchanged_next {
             let new = imap.fetch(&format!("{}:*", max_known + 1), false).await?;
             // "n:*" always returns the last message, even when its UID is below n.
             let waiting = ops::pending_move_uids(store, &f.account_id, f.id)?;
@@ -150,9 +173,42 @@ pub async fn sync_folder(store: &Store, imap: &mut Imap, f: &FolderInfo, first_r
     }
     store.set_folder_sync(
         f.id,
-        &FolderSync { uidvalidity: state.uidvalidity, uidnext: state.uidnext, highest_modseq: state.highest_modseq },
+        &FolderSync {
+            uidvalidity: state.uidvalidity,
+            uidnext: state.uidnext,
+            highest_modseq: state.highest_modseq,
+            incomplete: false,
+        },
     )?;
     Ok(report)
+}
+
+/// A first fetch: every message the index does not have yet, newest first, stored part by part.
+/// The newest mail then shows within seconds however large the folder is, and a connection that
+/// breaks halfway goes on where it was.
+async fn fetch_missing(
+    store: &Store,
+    imap: &mut Imap,
+    f: &FolderInfo,
+    known: &[(i64, u32)],
+    progress: &(dyn Fn(Progress) + Send + Sync),
+) -> Result<()> {
+    let have: HashSet<u32> = known.iter().map(|(_, uid)| *uid).collect();
+    let waiting = ops::pending_move_uids(store, &f.account_id, f.id)?;
+    let mut missing: Vec<u32> =
+        imap.uids().await?.into_iter().filter(|u| !have.contains(u) && !waiting.contains(u)).collect();
+    missing.sort_unstable_by(|a, b| b.cmp(a));
+    let parts = missing.chunks(FETCH_CHUNK).len();
+    for (i, part) in missing.chunks(FETCH_CHUNK).enumerate() {
+        for m in imap.fetch(&super::client::uid_set(part), false).await?.iter().filter(|m| part.contains(&m.uid)) {
+            store_remote(store, f, m)?;
+        }
+        // The last part is told by the caller, when the folder is complete.
+        if i % TELL_EVERY == 0 && i + 1 < parts {
+            progress(Progress::Folder(f.id));
+        }
+    }
+    Ok(())
 }
 
 /// Flags changed elsewhere, and messages deleted elsewhere.

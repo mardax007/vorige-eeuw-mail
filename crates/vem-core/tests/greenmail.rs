@@ -11,6 +11,7 @@ use vem_core::imap::{Auth, Imap, ImapConfig, ops::Op, sync};
 use vem_core::model::{AccountKind, FolderRole, SearchScope};
 use vem_core::net::{Security, Trust};
 use vem_core::smtp::{self, SmtpConfig};
+use vem_core::store::folders::FolderSync;
 use vem_core::store::{NewMessage, Store};
 
 const HOST: &str = "127.0.0.1";
@@ -326,4 +327,97 @@ async fn append_is_adopted_not_doubled() {
     assert_eq!(same.len(), 1, "appended message adopted by Message-ID");
     assert!(store.message(id).unwrap().uid.is_some(), "local row got the server uid");
     imap.logout().await;
+}
+
+/// A large mailbox on its first fetch: the newest mail is there after the first part, a fetch
+/// that broke off goes on without doubles, and none of it counts as new mail, also when the app
+/// was restarted in between.
+#[tokio::test]
+async fn a_first_fetch_shows_the_newest_first_and_goes_on_after_a_break() {
+    if !server_up() {
+        return;
+    }
+    const TOTAL: usize = sync::FETCH_CHUNK * 2 + 50;
+    let user = "piet@example.test";
+    let folder = unique("Groot");
+    let mut imap = Imap::connect(&imap_cfg(user, PASSWORD)).await.unwrap();
+    imap.create_folder(&folder).await.unwrap();
+    for i in 0..TOTAL {
+        let m = message("ria@example.test", user, &format!("bericht {i}"), "x");
+        imap.append(&folder, false, false, &m).await.unwrap();
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    let acc = store.add_account("Piet", user, AccountKind::Imap, None).unwrap();
+    sync::sync_folders(&store, &mut imap, &acc.id).await.unwrap();
+    let id = store.folder_infos(&acc.id).unwrap().into_iter().find(|f| f.name == folder).unwrap().id;
+
+    break_off_after_first_part(&store, &mut imap, &acc.id, id).await;
+    let first = store.messages_in_folder(id, 0, 1000).unwrap();
+    assert!(first.len() >= sync::FETCH_CHUNK && first.len() < TOTAL, "{}", first.len());
+    assert!(first.iter().any(|m| m.subject == format!("bericht {}", TOTAL - 1)), "the newest is in the first part");
+    assert!(!first.iter().any(|m| m.subject == "bericht 0"));
+    assert!(!store.folder(id).unwrap().sync.fetched(), "not complete yet");
+
+    let mut again = Imap::connect(&imap_cfg(user, PASSWORD)).await.unwrap();
+    let report = sync::sync_account(&store, &mut again, &acc.id, false).await.unwrap();
+    assert_eq!(store.uids_in_folder(id).unwrap().len(), TOTAL);
+    assert!(report.new_in_inbox.is_empty(), "old mail is not announced after a restart halfway");
+    assert!(store.folder(id).unwrap().sync.fetched());
+}
+
+/// Syncs until the first part of this folder is told, and drops the work there, as a connection
+/// that breaks or an app that is closed does.
+async fn break_off_after_first_part(store: &Store, imap: &mut Imap, account_id: &str, folder: i64) {
+    let (told, mut heard) = tokio::sync::mpsc::unbounded_channel();
+    let tell = move |p: sync::Progress| {
+        if p == sync::Progress::Folder(folder) {
+            let _ = told.send(());
+        }
+    };
+    tokio::select! {
+        r = sync::sync_account_with_progress(store, imap, account_id, true, &tell) => panic!("not broken off: {r:?}"),
+        _ = heard.recv() => {}
+    }
+}
+
+/// The server renumbers a folder while its first fetch is broken off: what came in under the old
+/// numbers goes, once. A second break after that keeps what came in under the new ones.
+#[tokio::test]
+async fn a_renumbered_folder_starts_over_once_and_then_goes_on() {
+    if !server_up() {
+        return;
+    }
+    const TOTAL: usize = sync::FETCH_CHUNK * 2 + 10;
+    let user = "piet@example.test";
+    let folder = unique("Hernummerd");
+    let mut imap = Imap::connect(&imap_cfg(user, PASSWORD)).await.unwrap();
+    imap.create_folder(&folder).await.unwrap();
+    for i in 0..TOTAL {
+        let m = message("ria@example.test", user, &format!("bericht {i}"), "x");
+        imap.append(&folder, false, false, &m).await.unwrap();
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    let acc = store.add_account("Piet", user, AccountKind::Imap, None).unwrap();
+    sync::sync_folders(&store, &mut imap, &acc.id).await.unwrap();
+    let id = store.folder_infos(&acc.id).unwrap().into_iter().find(|f| f.name == folder).unwrap().id;
+    break_off_after_first_part(&store, &mut imap, &acc.id, id).await;
+    let old: Vec<i64> = store.uids_in_folder(id).unwrap().into_iter().map(|(row, _)| row).collect();
+    // GreenMail never renumbers, so the index is told that it had other numbers.
+    let had = store.folder(id).unwrap().sync;
+    let other = had.uidvalidity.map(|v| v.wrapping_add(1));
+    store.set_folder_sync(id, &FolderSync { uidvalidity: other, ..had.clone() }).unwrap();
+
+    let mut second = Imap::connect(&imap_cfg(user, PASSWORD)).await.unwrap();
+    break_off_after_first_part(&store, &mut second, &acc.id, id).await;
+    let kept: Vec<i64> = store.uids_in_folder(id).unwrap().into_iter().map(|(row, _)| row).collect();
+    assert_eq!(store.folder(id).unwrap().sync.uidvalidity, had.uidvalidity);
+    assert!(kept.len() >= sync::FETCH_CHUNK && kept.len() < TOTAL, "{} (first {})", kept.len(), old.len());
+
+    let mut third = Imap::connect(&imap_cfg(user, PASSWORD)).await.unwrap();
+    sync::sync_account(&store, &mut third, &acc.id, false).await.unwrap();
+    let all: Vec<i64> = store.uids_in_folder(id).unwrap().into_iter().map(|(row, _)| row).collect();
+    assert_eq!(all.len(), TOTAL);
+    assert!(kept.iter().all(|row| all.contains(row)), "the second break kept what was in");
 }

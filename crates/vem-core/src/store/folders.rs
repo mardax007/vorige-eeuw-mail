@@ -19,6 +19,16 @@ pub struct FolderSync {
     pub uidvalidity: Option<u32>,
     pub uidnext: Option<u32>,
     pub highest_modseq: Option<u64>,
+    /// A first fetch started and is not complete: its messages go with `uidvalidity`, but more
+    /// are to come.
+    pub incomplete: bool,
+}
+
+impl FolderSync {
+    /// Whether everything on the server has been here once.
+    pub fn fetched(&self) -> bool {
+        self.uidvalidity.is_some() && !self.incomplete
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -117,7 +127,7 @@ impl Store {
             "SELECT f.id, f.account_id, f.name, f.delimiter, f.role,
                     COALESCE(SUM(CASE WHEN m.unread = 1 AND m.hidden = 0 AND {NOT_MUTED} AND {SHOWN} THEN 1 ELSE 0 END), 0),
                     COALESCE(SUM(CASE WHEN m.hidden = 0 AND {SHOWN} THEN 1 ELSE 0 END), 0),
-                    f.uidvalidity IS NOT NULL OR a.kind = 'local'
+                    (f.uidvalidity IS NOT NULL AND f.incomplete = 0) OR a.kind = 'local'
              FROM folders f
              JOIN accounts a ON a.id = f.account_id
              LEFT JOIN messages m ON m.folder_id = f.id
@@ -158,7 +168,7 @@ impl Store {
     pub fn folder(&self, id: i64) -> Result<FolderInfo> {
         self.db()
             .query_row(
-                "SELECT id, account_id, name, delimiter, role, uidvalidity, uidnext, highest_modseq, keywords_ok
+                "SELECT id, account_id, name, delimiter, role, uidvalidity, uidnext, highest_modseq, keywords_ok, incomplete
                  FROM folders WHERE id = ?1",
                 [id],
                 |r| {
@@ -173,6 +183,7 @@ impl Store {
                             uidvalidity: r.get::<_, Option<i64>>(5)?.map(|v| v as u32),
                             uidnext: r.get::<_, Option<i64>>(6)?.map(|v| v as u32),
                             highest_modseq: r.get::<_, Option<i64>>(7)?.map(|v| v as u64),
+                            incomplete: r.get::<_, i64>(9)? != 0,
                         },
                         keywords_ok: r.get::<_, i64>(8)? != 0,
                     })
@@ -217,12 +228,13 @@ impl Store {
 
     pub fn set_folder_sync(&self, id: i64, sync: &FolderSync) -> Result<()> {
         self.db().execute(
-            "UPDATE folders SET uidvalidity = ?2, uidnext = ?3, highest_modseq = ?4 WHERE id = ?1",
+            "UPDATE folders SET uidvalidity = ?2, uidnext = ?3, highest_modseq = ?4, incomplete = ?5 WHERE id = ?1",
             params![
                 id,
                 sync.uidvalidity.map(i64::from),
                 sync.uidnext.map(i64::from),
-                sync.highest_modseq.map(|v| v as i64)
+                sync.highest_modseq.map(|v| v as i64),
+                sync.incomplete as i64
             ],
         )?;
         Ok(())
@@ -339,7 +351,7 @@ mod tests {
         let a = s.add_account("J", "j@x.nl", AccountKind::Imap, None).unwrap();
         let inbox = s.upsert_folder(&a.id, "INBOX", Some("/"), Some(FolderRole::Inbox), true).unwrap();
         assert!(!s.folders(Some(&a.id)).unwrap()[0].synced, "not fetched yet");
-        s.set_folder_sync(inbox, &FolderSync { uidvalidity: Some(7), uidnext: Some(1), highest_modseq: None }).unwrap();
+        s.set_folder_sync(inbox, &FolderSync { uidvalidity: Some(7), uidnext: Some(1), ..FolderSync::default() }).unwrap();
         assert!(s.folders(Some(&a.id)).unwrap()[0].synced, "fetched once, even when empty");
         let old = s.local_account("oud.pst").unwrap();
         s.ensure_local_folder(&old.id, &["Postvak IN".into()], Some(FolderRole::Inbox)).unwrap();
