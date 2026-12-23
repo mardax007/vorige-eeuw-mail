@@ -13,6 +13,9 @@ use crate::error::{Code, Result, VemError};
 use crate::model::{FolderRole, Quota};
 use crate::net::{self, BoxStream, Proto, Recorder, Security, Tap, Trust};
 
+/// How long the server may take to end the waiting (IDLE); it answers at once on a live line.
+const IDLE_DONE_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// How to sign in. The secret is held only for the call and never logged.
 #[derive(Clone)]
 pub enum Auth {
@@ -475,6 +478,7 @@ impl Imap {
         }
         let mut idle = session.idle();
         idle.init().await.map_err(|e| VemError::new(Code::ImapCmd02).with_detail(e.to_string()))?;
+        rec.set_waiting(true);
         let changed = {
             let (wait, stop) = idle.wait_with_timeout(timeout);
             tokio::pin!(wait);
@@ -493,7 +497,13 @@ impl Imap {
             drop(stop);
             matches!(r, Ok(async_imap::extensions::idle::IdleResponse::NewData(_)))
         };
-        let session = idle.done().await.map_err(|e| VemError::new(Code::ImapCmd02).with_detail(e.to_string()))?;
+        rec.set_waiting(false);
+        // After the PC slept or the phone put the app aside the line can be dead without a word;
+        // then a new connection is made instead of waiting here.
+        let session = tokio::time::timeout(IDLE_DONE_WAIT, idle.done())
+            .await
+            .map_err(|_| VemError::new(Code::ImapCmd02).with_detail("no answer after waiting"))?
+            .map_err(|e| VemError::new(Code::ImapCmd02).with_detail(e.to_string()))?;
         Ok((Imap { session, rec, caps }, changed))
     }
 

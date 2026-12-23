@@ -9,7 +9,9 @@
 
 use std::collections::VecDeque;
 use std::fmt;
+use std::future::Future;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 use std::time::Duration;
@@ -22,6 +24,9 @@ use tokio_rustls::TlsConnector;
 use crate::error::{Code, Result, VemError};
 
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+/// The longest silence in the middle of an answer. Long, because a server may need a while for a
+/// large folder.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(120);
 const TAP_KEEP_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -178,24 +183,33 @@ where
     }
 }
 
-/// The last bytes a server sent, shared between the stream and whoever reports an error.
+/// What the stream shares with whoever uses it: the last bytes the server sent, for an error, and
+/// whether a long silence is normal now.
 #[derive(Debug, Clone, Default)]
-pub struct Recorder(Arc<Mutex<VecDeque<u8>>>);
+pub struct Recorder {
+    kept: Arc<Mutex<VecDeque<u8>>>,
+    waiting: Arc<AtomicBool>,
+}
 
 impl Recorder {
     fn push(&self, bytes: &[u8]) {
-        let mut buf = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let mut buf = self.kept.lock().unwrap_or_else(|p| p.into_inner());
         buf.extend(bytes);
         let over = buf.len().saturating_sub(TAP_KEEP_BYTES);
         buf.drain(..over);
     }
 
+    /// While waiting for new mail (IDLE) the server says nothing for minutes, and that is fine.
+    pub fn set_waiting(&self, on: bool) {
+        self.waiting.store(on, Ordering::Relaxed);
+    }
+
     pub fn clear(&self) {
-        self.0.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        self.kept.lock().unwrap_or_else(|p| p.into_inner()).clear();
     }
 
     fn text(&self) -> String {
-        let buf = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let buf = self.kept.lock().unwrap_or_else(|p| p.into_inner());
         let (a, b) = buf.as_slices();
         let mut all = Vec::with_capacity(buf.len());
         all.extend_from_slice(a);
@@ -236,15 +250,25 @@ impl Recorder {
     }
 }
 
-/// A stream that records what the server sends.
+/// A stream that records what the server sends, and gives up on a server that stays silent while
+/// an answer is due. After the PC slept or the phone put the app aside a line can be dead without
+/// a word, and a mailbox would wait on it until the app is started again.
 pub struct Tap<S> {
     inner: S,
     rec: Recorder,
+    silence: Duration,
+    give_up: Pin<Box<tokio::time::Sleep>>,
 }
 
 impl<S> Tap<S> {
     pub fn new(inner: S, rec: Recorder) -> Self {
-        Tap { inner, rec }
+        Tap::with_silence(inner, rec, ANSWER_TIMEOUT)
+    }
+    fn with_silence(inner: S, rec: Recorder, silence: Duration) -> Self {
+        Tap { inner, rec, silence, give_up: Box::pin(tokio::time::sleep(silence)) }
+    }
+    fn heard(&mut self) {
+        self.give_up.as_mut().reset(tokio::time::Instant::now() + self.silence);
     }
     pub fn into_inner(self) -> S {
         self.inner
@@ -262,8 +286,19 @@ impl<S: AsyncRead + Unpin> AsyncRead for Tap<S> {
         let this = self.get_mut();
         let before = buf.filled().len();
         let res = Pin::new(&mut this.inner).poll_read(cx, buf);
-        if let Poll::Ready(Ok(())) = &res {
-            this.rec.push(&buf.filled()[before..]);
+        match &res {
+            Poll::Ready(Ok(())) => {
+                this.rec.push(&buf.filled()[before..]);
+                this.heard();
+            }
+            Poll::Ready(Err(_)) => {}
+            Poll::Pending if this.rec.waiting.load(Ordering::Relaxed) => {}
+            Poll::Pending => {
+                if this.give_up.as_mut().poll(cx).is_ready() {
+                    this.heard();
+                    return Poll::Ready(Err(std::io::ErrorKind::TimedOut.into()));
+                }
+            }
         }
         res
     }
@@ -271,7 +306,10 @@ impl<S: AsyncRead + Unpin> AsyncRead for Tap<S> {
 
 impl<S: AsyncWrite + Unpin> AsyncWrite for Tap<S> {
     fn poll_write(self: Pin<&mut Self>, cx: &mut Context<'_>, data: &[u8]) -> Poll<std::io::Result<usize>> {
-        Pin::new(&mut self.get_mut().inner).poll_write(cx, data)
+        let this = self.get_mut();
+        // The time counts from the last command, not from the last answer long ago.
+        this.heard();
+        Pin::new(&mut this.inner).poll_write(cx, data)
     }
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         Pin::new(&mut self.get_mut().inner).poll_flush(cx)
@@ -353,6 +391,36 @@ mod tests {
         r.push(&vec![b'x'; TAP_KEEP_BYTES * 2]);
         r.push(b"\r\nlast\r\n");
         assert_eq!(r.last_line(), "last");
+    }
+
+    #[tokio::test]
+    async fn a_silent_server_is_given_up_but_not_while_waiting_for_mail() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let silence = Duration::from_millis(80);
+        let (near, mut far) = tokio::io::duplex(64);
+        let rec = Recorder::default();
+        let mut tap = Tap::with_silence(near, rec.clone(), silence);
+        let mut buf = [0u8; 8];
+
+        // Waiting for mail: silence is normal.
+        rec.set_waiting(true);
+        let waited = tokio::time::timeout(silence * 3, tap.read(&mut buf)).await;
+        assert!(waited.is_err(), "still waiting");
+
+        // A command after that long wait gets its full time to be answered.
+        rec.set_waiting(false);
+        tap.write_all(b"a1 NOOP").await.unwrap();
+        let answer = async {
+            tokio::time::sleep(silence / 2).await;
+            far.write_all(b"a1 OK").await.unwrap();
+        };
+        let (read, ()) = tokio::join!(tap.read(&mut buf), answer);
+        assert_eq!(read.unwrap(), 5);
+
+        // No answer at all.
+        tap.write_all(b"a2 NOOP").await.unwrap();
+        let err = tokio::time::timeout(silence * 10, tap.read(&mut buf)).await.expect("gives up by itself").unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::TimedOut);
     }
 
     #[test]
