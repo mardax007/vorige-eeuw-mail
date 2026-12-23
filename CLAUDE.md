@@ -12,8 +12,9 @@ Everything that touches mail runs on the user's own device. No mail passes throu
 
 Read when needed: `docs/PLAN.md` (the design and the facts behind it), `docs/features.md` (what is
 in, what is a candidate, what is out), `docs/screens.md` (screen rules for older users), `docs/sync.md`
-(cache rules), `docs/errors.md` (error rule and codes), `docs/family-inventory.md` (what the family
-really uses), `docs/research.md` (the research pass, with sources), `docs/sources.md` (older links).
+(cache rules), `docs/mailing-lists.md` (newsletters, decision 39), `docs/errors.md` (error rule and
+codes), `docs/family-inventory.md` (what the family really uses), `docs/research.md` (the research
+pass, with sources), `docs/sources.md` (older links).
 
 ## How to work here
 
@@ -72,8 +73,12 @@ really uses), `docs/research.md` (the research pass, with sources), `docs/source
   settings lookup (the domain's autoconfig host, Thunderbird's ISPDB, DNS), Google's and Microsoft's
   sign-in pages when the user signs in that way, Microsoft's WebView2 installer, the user's own paired
   phone or PC on the local network (a UDP broadcast to find it, then one TCP connection from the PC to
-  the phone; only private addresses; added 17 November 2026, decision 26), and, when the user asks, a
-  remote image's server. Anything else is added here first.
+  the phone; only private addresses; added 17 November 2026, decision 26), when the user asks, a
+  remote image's server, and, when the user chooses "Afmelden" for a newsletter, that newsletter's own
+  unsubscribe address for one RFC 8058 one-click request (https, no cookies, no redirect followed;
+  only when the mailbox's own provider checked the sender's signature; never with anything of the
+  user's but what the address itself holds; added 30 November 2026, decision 39,
+  `docs/mailing-lists.md`). Anything else is added here first.
 
 **Showing mail**
 - HTML mail renders in a sandboxed frame: scripts off, no access to the Rust core (no Tauri IPC),

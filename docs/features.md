@@ -41,6 +41,7 @@ to every feature.
 | A complete Write screen | 5 | Sizes of attachments, a warning before a message the provider refuses, Weggooien with undo, picking people from Contactpersonen, the signature that follows "Van", attachments on a phone (decision 35) |
 | A dark look | 5 | Instellingen > Weergave: Licht, Donker, or as Windows is set. Light stays the start (decision 36) |
 | Agent access (MCP), hidden | 5 | Windows only, for Martijn: an AI agent reads, drafts or sends for chosen own addresses only, behind "Geavanceerd" (decision 38, `agent-access.md`) |
+| Nieuwsbrieven | 5 | List mail recognised and gathered per mailbox; per list: apart (in the app, or in a folder on the server), Stil, Alles verwijderen (also new mail), Afmelden (decision 39, `mailing-lists.md`) |
 
 Error reports, log requests and the wish button come in 2b because they send email, which 2b builds.
 Phase 2a already writes the log and builds the error box.
@@ -115,6 +116,7 @@ meaning.
 
 ## Out
 
-Not planned, to keep it simple: rules and filters, a calendar, snooze and reminders, mail merge,
+Not planned, to keep it simple: rules and filters (the two per-newsletter choices of decision 39
+aside), a calendar, snooze and reminders, mail merge,
 encryption (PGP, S/MIME), more than one window, themes beyond light and dark (decision 36) and
 the text-size control, chat, a built-in web browser.

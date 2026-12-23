@@ -65,6 +65,13 @@ Added on 29 November 2026 (decision 38), Windows only:
     filter in `vem-core` (`agent` module), the stdio helper `vem-mcp.exe` in the installer, and
     "Instellingen voor Claude kopiëren".
 
+Added on 30 November 2026 (decision 39):
+
+17. **Nieuwsbrieven (`../mailing-lists.md`).** List mail recognised by its headers and gathered per
+    mailbox; per list: where it shows (Postvak IN, apart in the app, apart on the server in
+    "Nieuwsbrieven"), Stil, Alles verwijderen (also new mail) and Afmelden (one-click, by mail or
+    the web page); the line above an open newsletter; an older index looked at in the background.
+
 ## Exit criteria
 
 - [ ] The APK installs on each Android phone in the inventory
@@ -112,10 +119,25 @@ Added on 29 November 2026 (decision 38), Windows only:
 - [x] With "Agent-toegang" off the helper refuses to start; with Concepten maken or Versturen off,
       that tool answers with a refusal and changes nothing (decision 38). 29 November 2026, the
       same tests, on Linux
-- [ ] The changes of 29 November 2026 (decision 38) build and pass on Windows:
-      `target\claude-check-38\check.cmd`, ending with an installer that holds `vem-mcp.exe`
+- [x] The changes of 29 November 2026 (decision 38) build and pass on Windows:
+      `target\claude-check-38\check.cmd`, ending with an installer that holds `vem-mcp.exe`.
+      29 November 2026 evening, every step exit 0; 30 November 2026 07:22, after "Gevonden in uw
+      mail", steps 1 to 9 exit 0 and the installer step stopped on a `vem.exe` in use
 - [ ] Claude Desktop or Claude Code on Martijn's PC, set up with "Instellingen voor Claude
       kopiëren", finds webwinkel support mail and does not find a known mardax.tech message
       (Martijn, read-only first)
 - [ ] A send by the agent shows in Postvak UIT with "Ongedaan maken", with the Windows
       notification, and arrives from the chosen address (Martijn, to an own address)
+- [x] A list set apart on the server lands in "Nieuwsbrieven" there, its new mail follows, and
+      "Alles verwijderen" with new mail too sends all of it to Verwijderde items (decision 39).
+      30 November 2026, on Linux against GreenMail: `tests/lists_greenmail.rs`; recognition, the
+      counts, Stil, the one-click check and unsubscribing by mail in `parse`, `store::lists`,
+      `lists` and `engine` tests; the screens in `src/ui/mail/lists/Newsletters.test.tsx`
+- [ ] The changes of 30 November 2026 (decision 39) build and pass on Windows:
+      `target\claude-check-39\check.cmd`
+- [ ] On Martijn's own Solcon and Gmail mailboxes (read-only first): newsletters are found, a
+      known personal mail is not, and an older index gets its lists in the background
+- [ ] "Apart, ook op de server" on a real Solcon mailbox makes "Nieuwsbrieven" there and moves the
+      list's mail; webmail shows it; "In Postvak IN" moves it back (a throwaway list or test address)
+- [ ] "Afmelden" with one click on a real Gmail newsletter (and the mail way on another) ends the
+      subscription; on Solcon it offers mail or the web page when Solcon writes no verdict

@@ -274,6 +274,27 @@ one by itself.
   the network hard rule (mail read by the agent goes to the agent's model provider); `CLAUDE.md` is
   changed to match.
 
+- **Decision 39, newsletters and mailing lists (Martijn, 30 November 2026: "automatically detect
+  mailing list, add option to separate it into its own folder/group and unsubscribing/hiding/deleting
+  all mails").** List mail is recognised by its headers (`List-Id`, else `List-Unsubscribe` or
+  `Precedence: bulk`) and gathered per mailbox under "Nieuwsbrieven". His four choices:
+  **where a list goes is chosen per list**: in Postvak IN (the start), apart in the app only, or apart
+  in a "Nieuwsbrieven" folder on the server too, which its new mail follows; **"Afmelden" sends the
+  RFC 8058 one-click request itself** when the provider checked the sender's signature, else a
+  message through Postvak UIT, else the sender's page in the browser; **"Verbergen" is "Stil"**:
+  out of Postvak IN, not counted as unread, no notification, still under Nieuwsbrieven; **"Alles
+  verwijderen" sends all of a list's mail to Verwijderde items with undo, and can also delete its new
+  mail from then on**. Design in `mailing-lists.md`.
+  Claude's additions, say so if one is not wanted: the one-click request only when the verdict in
+  the topmost `Authentication-Results` is the mailbox's own provider's (`screens.md`, Safety) and the
+  signature signs both list headers; every way of unsubscribing is said first in a question; the web
+  page is not marked as done; undoing "Alles verwijderen" also turns "delete new mail" off; the
+  choices live on this device only; the server folder is named "Nieuwsbrieven" and one of that name
+  is used as it is; two new error codes, `VEM-LIST-UNSUB-01` and `-02`. The two choices that act on
+  mail by themselves are the only rules in the app, one per list; `features.md` keeps general rules
+  and filters out. The network rule in `CLAUDE.md` gains the sender's website for the one-click
+  request.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
@@ -432,3 +453,5 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-23 | Decision 37: the first-sender warning only when it is true (Martijn's "wtf nee"); narrowed or gone is open |
 | 2026-11-26 | Decision 37 closed: the first-sender warning is gone altogether (Martijn: "Helemaal weghalen") |
 | 2026-11-26 | Decision 35: Martijn confirmed the list of what "complete" means ("Klopt, zo is het compleet") |
+| 2026-11-29 | Decision 38: agent access over MCP for chosen own addresses, behind a hidden menu (Martijn) |
+| 2026-11-30 | Decision 39: newsletters recognised and gathered; per list apart (app or server), Stil, Alles verwijderen (also new mail) and Afmelden (one-click when checked) (Martijn) |
