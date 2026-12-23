@@ -195,7 +195,7 @@ impl Engine {
             host: settings.smtp_host.clone(),
             port: settings.smtp_port,
             security: settings.smtp_tls,
-            username: settings.username.clone(),
+            username: settings.smtp_username.clone().unwrap_or_else(|| settings.username.clone()),
             auth,
             trust,
         }

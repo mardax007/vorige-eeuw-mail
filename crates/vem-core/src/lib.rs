@@ -20,6 +20,7 @@ pub mod net;
 pub mod model;
 pub mod oauth;
 pub mod parse;
+pub mod pcscan;
 pub mod report;
 pub mod rich;
 pub mod sanitize;

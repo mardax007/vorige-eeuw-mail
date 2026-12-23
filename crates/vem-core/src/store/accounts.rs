@@ -248,6 +248,7 @@ mod tests {
             smtp_port: 587,
             smtp_tls: Security::Starttls,
             username: "jan".into(),
+            smtp_username: None,
             source: "table".into(),
             needs_confirmation: false,
             sign_in: SignIn::Password,

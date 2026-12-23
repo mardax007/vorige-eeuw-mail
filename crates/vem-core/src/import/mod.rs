@@ -15,6 +15,7 @@ use crate::store::{NewMessage, Store};
 pub mod account;
 pub mod dbx;
 pub mod export;
+mod find;
 pub mod meta;
 pub mod mbox;
 pub mod pst;
@@ -24,6 +25,8 @@ pub mod vcard;
 mod rtf;
 #[cfg(test)]
 mod corrupt_tests;
+
+pub use find::find_sources;
 
 /// Leave this much free on the disk after the copy and the converted mail.
 const SPARE_BYTES: u64 = 500 * 1024 * 1024;
@@ -131,58 +134,6 @@ pub fn check_password(source: &ImportSource, password: Option<&str>) -> Result<(
 
 fn ext_detail(path: &Path) -> String {
     path.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default()
-}
-
-/// Old mail programs' usual places on this PC (docs/family-inventory.md).
-pub fn find_sources() -> Vec<ImportSource> {
-    let mut out = Vec::new();
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    let profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
-    let mut pst_dirs = Vec::new();
-    if let Some(l) = &local {
-        pst_dirs.push(l.join("Microsoft").join("Outlook"));
-    }
-    if let Some(p) = &profile {
-        for docs in ["Documents", "Documenten"] {
-            pst_dirs.push(p.join(docs).join("Outlook Files"));
-            pst_dirs.push(p.join(docs).join("Outlook-bestanden"));
-        }
-    }
-    for dir in pst_dirs {
-        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-            let path = e.path();
-            if path.extension().is_some_and(|x| x.eq_ignore_ascii_case("pst"))
-                && let Ok(s) = source_for(&path) {
-                    out.push(s);
-                }
-        }
-    }
-    if let Some(l) = &local {
-        let wlm = l.join("Microsoft").join("Windows Live Mail");
-        if wlm.is_dir() {
-            out.push(ImportSource {
-                kind: ImportKind::Wlm,
-                path: wlm.to_string_lossy().into_owned(),
-                size: Some(size_of(&wlm)),
-                label: "Windows Live Mail".into(),
-                protected: false,
-            });
-        }
-        let ids = l.join("Identities");
-        for id in std::fs::read_dir(&ids).into_iter().flatten().flatten() {
-            let oe = id.path().join("Microsoft").join("Outlook Express");
-            if oe.is_dir() {
-                out.push(ImportSource {
-                    kind: ImportKind::Dbx,
-                    path: oe.to_string_lossy().into_owned(),
-                    size: Some(size_of(&oe)),
-                    label: "Outlook Express".into(),
-                    protected: false,
-                });
-            }
-        }
-    }
-    out
 }
 
 /// Copy the original into `<data>/originals/<id>/`, read-only from the source.

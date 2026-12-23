@@ -499,6 +499,7 @@ mod tests {
             smtp_port: 465,
             smtp_tls: crate::net::Security::Tls,
             username: "ria".into(),
+            smtp_username: None,
             source: "test".into(),
             needs_confirmation: false,
             sign_in: crate::model::SignIn::Password,

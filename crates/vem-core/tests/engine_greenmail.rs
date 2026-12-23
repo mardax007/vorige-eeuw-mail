@@ -50,6 +50,7 @@ fn settings(user: &str) -> ServerSettings {
         smtp_port: 3465,
         smtp_tls: Security::Tls,
         username: user.into(),
+        smtp_username: None,
         source: "test".into(),
         needs_confirmation: false,
         sign_in: SignIn::Password,

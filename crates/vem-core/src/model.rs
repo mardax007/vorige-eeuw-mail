@@ -70,6 +70,9 @@ pub struct ServerSettings {
     pub smtp_port: u16,
     pub smtp_tls: Security,
     pub username: String,
+    /// The name to send with, where it differs from the one to read with (iCloud).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smtp_username: Option<String>,
     pub source: String,
     pub needs_confirmation: bool,
     pub sign_in: SignIn,
