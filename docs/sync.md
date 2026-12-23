@@ -109,7 +109,11 @@ in version 1.
 - Deleting a tag queues one step per server folder: search the messages that carry it, also those
   not fetched here yet, and take it off. Until that step is done the tag is not made again from
   what the server still says. The label's own Gmail folder is left alone, so an archived message
-  does not drop out of the only folder it shows in. Mail is never removed.
+  does not drop out of the only folder it shows in; the same holds for taking a label off one
+  message. Mail is never removed.
+- Two tags whose words give the same keyword ("Oma, opa" at Gmail and "Oma opa") never share it: the
+  one that would borrow it stays on this device where a server only knows keywords.
+- A step the server refuses five times is given up, like every other step; the tag then comes back.
 - Known limit: another device that already shows the tag keeps it on a message whose last tag it
   was, until the tag is deleted there too.
 - Local tags travel through the offline queue like every other action.

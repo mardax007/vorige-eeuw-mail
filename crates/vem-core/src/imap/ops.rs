@@ -198,13 +198,11 @@ async fn apply_one(store: &Store, imap: &mut Imap, op: &Op) -> Result<()> {
             let Some(uid) = m.uid else { return Ok(()) };
             let folder = store.folder(m.folder_id)?;
             imap.open(&folder.name, false).await?;
-            // Deleted since: the clean-up of the tag itself follows in the queue.
-            let Some(tag) = store.tag_for_keyword(keyword)? else { return Ok(()) };
-            labels::set_on_message(imap, uid, keyword, &tag.name, *add, folder.keywords_ok).await
+            labels::set_on_message(store, imap, &folder, uid, keyword, *add).await
         }
         Op::ClearTag { folder, keyword, name } => {
             let Ok(f) = store.folder(*folder) else { return Ok(()) };
-            labels::clear_folder(imap, &f.name, keyword, name).await
+            labels::clear_folder(store, imap, &f.name, keyword, name).await
         }
         Op::Move { message_id, from_folder, uid, to_folder, .. } => {
             let from = store.folder(*from_folder)?;

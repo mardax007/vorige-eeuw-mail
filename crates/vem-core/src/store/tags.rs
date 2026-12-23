@@ -67,6 +67,16 @@ impl Store {
             .ok_or_else(|| VemError::new(Code::StoreRead01).with_detail("tag"))
     }
 
+    /// Another tag than the one stored as `stored` has this keyword, or its name gives the same one.
+    pub(crate) fn keyword_is_of_another_tag(&self, keyword: &str, stored: &str) -> Result<bool> {
+        let db = self.db();
+        let mut st = db.prepare("SELECT name, keyword FROM tags WHERE keyword <> ?1")?;
+        let others = st
+            .query_map([stored], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(others.iter().any(|(name, k)| k.eq_ignore_ascii_case(keyword) || keyword_for(name).eq_ignore_ascii_case(keyword)))
+    }
+
     pub fn tag_for_keyword(&self, keyword: &str) -> Result<Option<Tag>> {
         Ok(self
             .db()
@@ -83,10 +93,15 @@ impl Store {
         if let Some(t) = self.tag_for_keyword(keyword)? {
             return Ok(t);
         }
+        let tags = self.tags()?;
+        if let Some(t) = tags.iter().find(|t| t.name.eq_ignore_ascii_case(shown_name)) {
+            return Ok(t.clone());
+        }
         // Also by the keyword its name gives: a Gmail label "Oma, opa" is `$vem_Oma_opa` elsewhere.
-        let is_same = |t: &Tag| t.name.eq_ignore_ascii_case(shown_name) || keyword_for(&t.name).eq_ignore_ascii_case(keyword);
-        if let Some(t) = self.tags()?.into_iter().find(is_same) {
-            return Ok(t);
+        // Only when a single tag gives it; two of them cannot be told apart.
+        let mut same = tags.iter().filter(|t| keyword_for(&t.name).eq_ignore_ascii_case(keyword));
+        if let (Some(t), None) = (same.next(), same.next()) {
+            return Ok(t.clone());
         }
         let id = new_id();
         let color = TAG_COLORS[self.tags()?.len() % TAG_COLORS.len()];
