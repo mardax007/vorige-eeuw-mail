@@ -1,4 +1,5 @@
-- Het schrijfscherm is af: bij elke bijlage staat hoe groot die is, u krijgt vooraf een waarschuwing als een bericht te groot is voor uw provider, met Weggooien gooit u een bericht weg, en bij Aan kiest u mensen uit Contactpersonen zonder te typen.
-- Nieuw: een donkere weergave. Kies bij Instellingen onder Weergave voor Licht of Donker.
-- Een rustiger uiterlijk met pictogrammen naast de woorden. Reclamemail toont geen losse letters meer aan de linkerkant, en de waarschuwing "u krijgt voor het eerst mail van deze afzender" is weg.
-- Mail overzetten uit een ander postvak stopte soms met een foutmelding terwijl het bezig was; dat is verholpen.
+- Een postvak toevoegen is eenvoudiger: het programma vindt de e-mailadressen van Outlook en Windows Live Mail op uw computer en neemt de instellingen over. U typt alleen nog het wachtwoord.
+- Nieuwsbrieven staan bij elkaar onder Nieuwsbrieven, en u kunt zich daar afmelden.
+- Nieuw: een donkere weergave, bij Instellingen onder Weergave. Het hele programma ziet er rustiger uit.
+- Het schrijfscherm is af: u ziet hoe groot een bijlage is, u kiest mensen uit Contactpersonen, en met Weggooien gooit u een bericht weg.
+- Bij een nieuw postvak ziet u de nieuwste mail het eerst. Mail overzetten uit een ander postvak stopt niet meer halverwege met een foutmelding.
