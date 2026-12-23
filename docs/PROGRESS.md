@@ -125,6 +125,13 @@ Claude Code updates this file at the end of every session.
 - **Draft `v0.1.7` waits for Martijn** (23 December 2026, from c33ada9, run 51344667346, both jobs
   green). `main` is pushed. Not published: the family stays on `v0.1.6` until it was installed and used
   on Martijn's own PC (`docs/release.md`, steps 3 to 6).
+  Installed on Martijn's PC on 23 December 2026, 19:16 (program, uninstall entry and helper are 0.1.7).
+  Not yet run there when checked at 19:20: the build of 29 November in `target\release` had been open
+  since 06:57, and with one running copy allowed, opening the new app only shows the old one (the log has no start of 0.1.7). The
+  start-up entry still names that old build too. Close it first, then open the installed app and
+  switch "Starten met Windows" off and on.
+  Note for a check like this: the Claude app has its own old copy of `%LOCALAPPDATA%\Vorige Eeuw Mail`
+  and of the uninstall entry, so its shell reports 0.1.6. Look from the Terminal panel instead.
 - **Next for Claude Code:** nothing is left to build in the current phase.
   What remains needs a real mailbox, a family PC or phone, or Martijn (list below); decisions 38, 39
   and 40 are his to try on his own PC (exit criteria in `docs/phases/5-android.md`).
