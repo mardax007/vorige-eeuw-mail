@@ -51,15 +51,42 @@ export async function onEvent<E extends CoreEventName>(
   return (await mock()).events.on(name, handler);
 }
 
-/** Tauri's own name for files dropped on the window; its payload carries their paths. */
-const TAURI_DRAG_DROP = "tauri://drag-drop";
+/** Files dragged over the window: where they are, in the page's own pixels; null when they left. */
+export interface FileDragHandlers {
+  onOver: (at: { x: number; y: number } | null) => void;
+  /** Let go, as paths. */
+  onDrop: (paths: string[], at: { x: number; y: number } | null) => void;
+}
 
-/** Files dropped on the window, as paths. The phone has no such thing; nothing ever comes there. */
-export async function onFilesDropped(handler: (paths: string[]) => void): Promise<Unlisten> {
-  if (hasTauri()) {
-    return listen<{ paths?: string[] }>(TAURI_DRAG_DROP, (event) => handler(event.payload.paths ?? []));
+interface TauriDrag {
+  paths?: string[];
+  /** In the screen's pixels, from the corner of the page. */
+  position?: { x: number; y: number };
+}
+
+function pagePoint({ position }: TauriDrag): { x: number; y: number } | null {
+  const scale = window.devicePixelRatio || 1;
+  return position ? { x: position.x / scale, y: position.y / scale } : null;
+}
+
+/** Files dragged onto the window. The phone has no such thing; nothing ever comes there. */
+export async function onFileDrag({ onOver, onDrop }: FileDragHandlers): Promise<Unlisten> {
+  if (!hasTauri()) {
+    const { events } = await mock();
+    const stops = [
+      events.on("files:over", ({ at }) => onOver(at)),
+      events.on("files:dropped", ({ paths, at }) => onDrop(paths, at ?? null)),
+    ];
+    return () => stops.forEach((stop) => stop());
   }
-  return (await mock()).events.on("files:dropped", ({ paths }) => handler(paths));
+  // Tauri's own names for the four moments.
+  const stops = await Promise.all([
+    listen<TauriDrag>("tauri://drag-enter", (e) => onOver(pagePoint(e.payload))),
+    listen<TauriDrag>("tauri://drag-over", (e) => onOver(pagePoint(e.payload))),
+    listen("tauri://drag-leave", () => onOver(null)),
+    listen<TauriDrag>("tauri://drag-drop", (e) => onDrop(e.payload.paths ?? [], pagePoint(e.payload))),
+  ]);
+  return () => stops.forEach((stop) => stop());
 }
 
 /**
@@ -113,6 +140,7 @@ export const api = {
   deleteListMail: (listId: string, alsoNew: boolean) => call("delete_list_mail", { listId, alsoNew }),
   setListDeleteNew: (listId: string, on: boolean) => call("set_list_delete_new", { listId, on }),
   unsubscribeList: (listId: string) => call("unsubscribe_list", { listId }),
+  openGoogleAppPasswords: () => call("open_google_app_passwords", undefined),
   openUnsubscribePage: (listId: string) => call("open_unsubscribe_page", { listId }),
 
   listFolders: (accountId: string | null) => call("list_folders", { accountId }),
@@ -140,7 +168,6 @@ export const api = {
     call("set_message_tags", { messageIds, tagId, on }),
   listTagMessages: (tagId: string) => call("list_tag_messages", { tagId }),
 
-  openGoogleAppPasswords: () => call("open_google_app_passwords", undefined),
   listContacts: (query: string) => call("list_contacts", { query }),
   saveContact: (contact: Contact) => call("save_contact", { contact }),
   deleteContact: (contactId: string) => call("delete_contact", { contactId }),
@@ -155,7 +182,7 @@ export const api = {
   pickAttachments: (photos: boolean) => call("pick_attachments", { photos }),
   attachmentInfo: (paths: string[]) => call("attachment_info", { paths }),
   sendSizeLimit: (accountId: string) => call("send_size_limit", { accountId }),
-  pickTextPhoto: (filterName: string) => call("pick_text_photo", { filterName }),
+  droppedTextPhoto: (path: string) => call("dropped_text_photo", { path }),
   pasteTextPhoto: (data: string) => call("paste_text_photo", { data }),
   openAttachment: (messageId: string, attachmentId: string) =>
     call("open_attachment", { messageId, attachmentId }),

@@ -138,7 +138,7 @@ export interface CommandMap {
   attachment_info: { args: { paths: string[] }; result: AttachmentFile[] };
   /** The largest message the mailbox's provider takes, in bytes; null when it names none. */
   send_size_limit: { args: { accountId: string }; result: number | null };
-  pick_text_photo: { args: { filterName: string }; result: TextPhoto | null };
+  dropped_text_photo: { args: { path: string }; result: TextPhoto };
   /** A picture pasted into the text, as base64: made smaller like a picked photo. */
   paste_text_photo: { args: { data: string }; result: TextPhoto };
   open_attachment: { args: { messageId: string; attachmentId: string }; result: void };

@@ -14,7 +14,7 @@ type ComposeCommands =
   | "pick_attachments"
   | "attachment_info"
   | "send_size_limit"
-  | "pick_text_photo"
+  | "dropped_text_photo"
   | "paste_text_photo"
   | "open_attachment"
   | "save_attachment"
@@ -24,7 +24,7 @@ type ComposeCommands =
   | "delete_contact"
   | "contact_messages";
 
-/** A made-up landscape (sky, grass, sun) for "Foto in de tekst". */
+/** A made-up landscape (sky, grass, sun) for a photo in the text. */
 const SAMPLE_PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABkCAIAAACO1KzYAAAA7UlEQVR42u3aoQ2AMBCG0U6HRjMYmnHQnQSNwpJguWt6eck3QZ9p2r/t56XCNUcAWIAFWIAFWIAFGLAAC7AAC/Ds3X15B7im6zfAZWkzmQGP1E0wBjxYN9oY8HjdUGPAgBWvG2cMGLAA0/0rwIABAwYMWIDlFg0YMGDA3qIBAwbsP1gWHbLJklWlXbRdtAALsAADFmABFmABFmABBizAAizAAizAAgxYgAVYgJUNvB2rCgcYsAALsAALsAALMGABFmABFmABFmDAAizAAizAAizAAgxYgAVYgAVYgAUYsAALsAALsAALMGAB1qTAD8TKPS/k3jn8AAAAAElFTkSuQmCC";
 
 /** What the made-up provider takes: 25 MB, as many do. */
@@ -170,7 +170,7 @@ export function createComposeHandlers(store: MockStore): Pick<CommandHandlers, C
       return entry.draft;
     },
     list_outbox: () => store.get().outbox.map((o) => o.item),
-    pick_text_photo: () => ({ dataUrl: SAMPLE_PHOTO }),
+    dropped_text_photo: ({ path }) => ({ dataUrl: path.includes("kapot") ? null : SAMPLE_PHOTO }),
     paste_text_photo: ({ data }) => ({ dataUrl: data === "" ? null : SAMPLE_PHOTO }),
     open_google_app_passwords: () => undefined,
     pick_attachments: ({ photos }) => [photos ? "/tmp/IMG_0412.jpg" : "C:\\Users\\Ria\\Pictures\\Kleinkinderen.jpg"],

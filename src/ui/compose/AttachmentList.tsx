@@ -13,34 +13,43 @@ interface AttachmentListProps {
   /** What stops the message from going (too big, a file that is gone); shown under the list. */
   problem: string | null;
   problemRef?: Ref<HTMLParagraphElement>;
-  onAdd: () => void;
-  /** An iPhone keeps photos apart from files, so there they have a button of their own. */
-  onAddPhotos?: () => void;
   onRemove: (index: number) => void;
   onShrinkChange: (on: boolean) => void;
 }
 
+interface AttachButtonsProps {
+  onAdd: () => void;
+  /** An iPhone keeps photos apart from files, so there they have a button of their own. */
+  onAddPhotos?: () => void;
+}
+
+export function AttachButtons({ onAdd, onAddPhotos }: AttachButtonsProps) {
+  return (
+    <>
+      <button type="button" className="format-attach" onClick={onAdd}>
+        <Icon name="attach" />
+        {t("compose.attach")}
+      </button>
+      {onAddPhotos && (
+        <button type="button" onClick={onAddPhotos}>
+          <Icon name="attach" />
+          {t("compose.attachPhotos")}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** The files that go along: each with its size, and "Foto's kleiner maken" when it would help. */
-export function AttachmentList({ paths, files, shrinkPhotos, problem, problemRef, onAdd, onAddPhotos, onRemove, onShrinkChange }: AttachmentListProps) {
+export function AttachmentList({ paths, files, shrinkPhotos, problem, problemRef, onRemove, onShrinkChange }: AttachmentListProps) {
   const known = paths.flatMap((p) => (files[p] ? [files[p]] : []));
   const photos = shrinkable(known);
   const total = known.reduce((sum, f) => sum + sentSize(f, shrinkPhotos), 0);
   const isAllKnown = known.length === paths.length;
 
+  if (paths.length === 0 && !problem) return null;
   return (
     <div className="compose-attachments">
-      <div className="button-row">
-        <button type="button" onClick={onAdd}>
-          <Icon name="attach" />
-          {t("compose.attach")}
-        </button>
-        {onAddPhotos && (
-          <button type="button" onClick={onAddPhotos}>
-            <Icon name="attach" />
-            {t("compose.attachPhotos")}
-          </button>
-        )}
-      </div>
       {paths.length > 0 && (
         <ul aria-label={t("read.attachments")}>
           {paths.map((path, i) => {

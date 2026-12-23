@@ -438,8 +438,9 @@ export interface CoreEvents {
   "sync:state": { accountId: string; busy: boolean; error?: VemError | null };
   "import:progress": ImportProgress;
   "outbox:changed": OutboxItem[];
-  /** Files dropped on the window (Windows); the Write screen attaches them. */
-  "files:dropped": { paths: string[] };
+  /** Files held over the window (Windows), and let go; the Write screen takes them. */
+  "files:over": { at: { x: number; y: number } | null };
+  "files:dropped": { paths: string[]; at?: { x: number; y: number } };
   "open:message": { messageId: string };
   /** A `mailto:` link in a mail: its addresses and subject, decoded (empty when it has none). */
   "open:compose": { to: string; subject?: string };

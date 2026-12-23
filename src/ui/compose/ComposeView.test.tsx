@@ -33,8 +33,8 @@ function renderCompose(onClose = vi.fn(), autosaveMs = 60_000) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("ComposeView", () => {
-  it("shows the Outlook words and keeps CC behind a button", async () => {
-    const { user } = renderCompose();
+  it("shows the Outlook words, with only BCC behind a button", () => {
+    renderCompose();
     expect(screen.getByLabelText("Aan")).toBeTruthy();
     expect(screen.getByLabelText("Onderwerp")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Versturen" })).toBeTruthy();
@@ -42,9 +42,8 @@ describe("ComposeView", () => {
     expect(screen.getByRole("button", { name: "Weggooien" })).toBeTruthy();
     // "Foto's kleiner maken" is asked only once a large photo is attached (ComposeComplete.test.tsx).
     expect(screen.queryByLabelText("Foto's kleiner maken")).toBeNull();
-    expect(screen.queryByLabelText("CC")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "CC toevoegen" }));
     expect(screen.getByLabelText("CC")).toBeTruthy();
+    expect(screen.queryByLabelText("BCC")).toBeNull();
   });
 
   it("autosaves to Concepten while typing", async () => {
@@ -93,7 +92,6 @@ describe("ComposeView", () => {
   it("shows a wrong CC address under the CC field and focuses it", async () => {
     const { user } = renderCompose();
     await user.type(screen.getByLabelText("Aan"), "anneke.devries@voorbeeld.nl");
-    await user.click(screen.getByRole("button", { name: "CC toevoegen" }));
     await user.type(screen.getByLabelText("CC"), "kees@");
     await user.click(screen.getByRole("button", { name: "Versturen" }));
     const cc = screen.getByLabelText("CC");
@@ -195,13 +193,13 @@ describe("ComposeView", () => {
 
   it("keeps a fixed place for the saved line, also while typing", async () => {
     const { user } = renderCompose(vi.fn(), 30);
-    const note = document.querySelector(".compose-header .save-note");
+    const note = document.querySelector(".save-note");
     expect(note?.getAttribute("role")).toBe("status");
     await user.type(screen.getByLabelText("Onderwerp"), "Kerst");
     await waitFor(() => expect(note?.textContent).toBe("Opgeslagen in Concepten."));
     await user.type(screen.getByLabelText("Onderwerp"), "!");
     expect(note?.textContent).toBe("Opgeslagen in Concepten.");
-    expect(document.querySelector(".compose-header .save-note")).toBe(note);
+    expect(document.querySelector(".save-note")).toBe(note);
   });
 
   it("asks once before sending to more than ten people", async () => {

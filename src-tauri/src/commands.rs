@@ -530,7 +530,7 @@ async fn send_size_limit(state: State<'_, AppState>, account_id: String) -> R<Op
     Ok(engine.send_limit(&account_id).await)
 }
 
-/// A photo the user picked to place in the text (decision 33).
+/// A photo to place in the text (decision 33).
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct TextPhoto {
@@ -539,43 +539,27 @@ struct TextPhoto {
     data_url: Option<String>,
 }
 
-/// "Foto in de tekst": pick one photo. None when the user closed the dialog. `filter_name` is the
-/// dialog's word for photos, from the screen's catalogue.
+/// A photo dropped on the text (Windows). `data_url` is None when it is larger than the text can
+/// hold or no photo the app can read; the screen then adds it as an attachment.
 #[tauri::command]
-async fn pick_text_photo(app: AppHandle, filter_name: String) -> R<Option<TextPhoto>> {
+async fn dropped_text_photo(path: String) -> R<TextPhoto> {
     use std::io::Read;
-    use tauri_plugin_fs::FsExt;
-    let dialog_app = app.clone();
-    let picked = tauri::async_runtime::spawn_blocking(move || {
-        dialog_app.dialog().file().add_filter(filter_name, &["jpg", "jpeg", "png", "gif", "heic"]).blocking_pick_file()
-    })
-    .await
-    .map_err(|e| app_error(e.to_string()))?;
-    let Some(picked) = picked else { return Ok(None) };
-    // An iPhone's own photo format becomes a JPEG on the way.
-    #[cfg(target_os = "ios")]
-    let picked = match picked.clone().into_path() {
-        Ok(path) => tauri_plugin_dialog::FilePath::Path(crate::iphone::own_copy(&path)?),
-        Err(_) => picked,
+    let read = move || -> std::io::Result<Option<String>> {
+        let limit = vem_core::compose::TEXT_PHOTO_MAX_BYTES;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)?.take(limit + 1).read_to_end(&mut bytes)?;
+        let fits = bytes.len() as u64 <= limit;
+        Ok(fits.then(|| vem_core::compose::photo_for_text(&bytes)).flatten())
     };
-    // A Windows path, or on Android a content:// address; the fs plugin reads both.
-    let unreadable = |e: std::io::Error| VemError::new(Code::StoreRead01).with_detail(e.kind().to_string());
-    let mut options = tauri_plugin_fs::OpenOptions::new();
-    options.read(true);
-    let mut bytes = Vec::new();
-    let limit = vem_core::compose::TEXT_PHOTO_MAX_BYTES;
-    app.fs().open(picked, options).map_err(unreadable)?.take(limit + 1).read_to_end(&mut bytes).map_err(unreadable)?;
-    if bytes.len() as u64 > limit {
-        return Ok(Some(TextPhoto { data_url: None }));
-    }
-    let data_url = tauri::async_runtime::spawn_blocking(move || vem_core::compose::photo_for_text(&bytes))
+    let data_url = tauri::async_runtime::spawn_blocking(read)
         .await
-        .map_err(|e| app_error(e.to_string()))?;
-    Ok(Some(TextPhoto { data_url }))
+        .map_err(|e| app_error(e.to_string()))?
+        .map_err(|e| VemError::new(Code::StoreRead01).with_detail(e.kind().to_string()))?;
+    Ok(TextPhoto { data_url })
 }
 
 /// A picture pasted into the text (a screenshot, a copied photo), handed over as base64: made
-/// smaller like a picked photo. `data_url` is None when it is no photo the app can read.
+/// smaller like a dropped photo. `data_url` is None when it is no photo the app can read.
 #[tauri::command]
 async fn paste_text_photo(data: String) -> R<TextPhoto> {
     let data_url = tauri::async_runtime::spawn_blocking(move || vem_core::compose::pasted_photo_for_text(&data))
@@ -1101,7 +1085,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         pick_attachments,
         attachment_info,
         send_size_limit,
-        pick_text_photo,
+        dropped_text_photo,
         paste_text_photo,
         open_attachment,
         save_attachment,

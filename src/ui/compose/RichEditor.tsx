@@ -1,7 +1,9 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type MouseEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import { api } from "../../api/client";
 import { t, type MessageKey } from "../../i18n";
+import type { Point } from "./photoPlace";
 import { editorText, hasFormatting, swapSignature } from "./richText";
+import { usePhotoDrag } from "./usePhotoDrag";
 
 /** What the editor holds: always the plain text, and the HTML only when it has formatting. */
 export interface EditorBody {
@@ -15,6 +17,10 @@ export interface RichEditorHandle {
   focusStart: () => void;
   /** Swaps one mailbox's signature for another's; see `swapSignature`. */
   swapSignature: (oldSignature: string, newSignature: string) => void;
+  /** Files are held over the window: shows where a photo would land. Null when they left. */
+  dragOver: (at: Point | null) => void;
+  /** Files were let go: photos over the text go in there; gives back the files that did not. */
+  dropFiles: (paths: readonly string[], at: Point | null) => string[];
 }
 
 interface RichEditorProps {
@@ -24,6 +30,14 @@ interface RichEditorProps {
   initialHtml: string;
   onChange: (body: EditorBody) => void;
   onError: (e: unknown) => void;
+  /** Dropped photos the text cannot hold. */
+  onAttach: (paths: string[]) => void;
+  /** Dropped photos are being read and are not in the text yet. */
+  onBusy: (isBusy: boolean) => void;
+  /** More buttons at the end of the toolbar. */
+  tools?: ReactNode;
+  /** What stands between the toolbar and the text: who it goes to, and the subject. */
+  children?: ReactNode;
   handleRef?: Ref<RichEditorHandle>;
 }
 
@@ -98,8 +112,8 @@ function fileAsBase64(file: File): Promise<string> {
 /** Keeps the cursor in the text when a toolbar button is pressed. */
 const keepCursor = (e: MouseEvent) => e.preventDefault();
 
-/** The message text with a small toolbar (decision 33): formatting, colour and photos in the text. */
-export function RichEditor({ id, label, initialHtml, onChange, onError, handleRef }: RichEditorProps) {
+/** The message text and its toolbar (decision 33), with the rest of the sheet in between. */
+export function RichEditor({ id, label, initialHtml, onChange, onError, onAttach, onBusy, tools, children, handleRef }: RichEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const saved = useRef<Range | null>(null);
   const [first] = useState(initialHtml);
@@ -153,6 +167,11 @@ export function RichEditor({ id, label, initialHtml, onChange, onError, handleRe
       saved.current = null;
       emit();
     },
+    dragOver: (at) => photoDrag.over(at),
+    dropFiles: (paths, at) => {
+      setProblem(null);
+      return photoDrag.drop(paths, at);
+    },
   }));
 
   const restoreCursor = () => {
@@ -185,10 +204,43 @@ export function RichEditor({ id, label, initialHtml, onChange, onError, handleRe
       img.src = dataUrl;
       insertAtCursor(img);
     }
+    // The browser tells about the new cursor a moment later; a next photo goes right behind now.
+    const sel = document.getSelection();
+    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
     emit();
   };
 
-  // A pasted picture (a screenshot, a copied photo) goes the way of "Foto in de tekst": the core
+  const selectPhoto = (photo: HTMLImageElement) => {
+    const range = document.createRange();
+    range.selectNode(photo);
+    saved.current = range;
+    restoreCursor();
+  };
+  const photoDrag = usePhotoDrag({
+    editorRef,
+    insert: (dataUrl, place) => {
+      // The screen may have closed while the photo was read.
+      if (!editorRef.current?.contains(place.startContainer)) return null;
+      // Someone who went on typing in Aan or Onderwerp meanwhile keeps the cursor there.
+      const field = document.activeElement;
+      saved.current = place;
+      insertPhoto(dataUrl);
+      if (field instanceof HTMLInputElement) field.focus();
+      return saved.current;
+    },
+    remove: (photo) => {
+      selectPhoto(photo);
+      if (!run("delete")) photo.remove();
+    },
+    select: selectPhoto,
+    onUnusable: (paths) => {
+      setProblem(t("compose.photoAttached"));
+      onAttach(paths);
+    },
+    onBusy,
+  });
+
+  // A pasted picture (a screenshot, a copied photo) goes the way of a dropped photo: the core
   // redraws it smaller, so only a picture the core made itself ends up in the text.
   const pastePhoto = async (file: File) => {
     setProblem(null);
@@ -216,24 +268,8 @@ export function RichEditor({ id, label, initialHtml, onChange, onError, handleRe
     if (picture) void pastePhoto(picture);
   };
 
-  const addPhoto = async () => {
-    setProblem(null);
-    try {
-      const picked = await api.pickTextPhoto(t("compose.photoFilter"));
-      if (!picked) return;
-      if (!picked.dataUrl) {
-        setProblem(t("compose.photoNotUsable"));
-        return;
-      }
-      insertPhoto(picked.dataUrl);
-    } catch (e: unknown) {
-      onError(e);
-    }
-  };
-
   return (
-    <div className="form-row grow">
-      <label id={labelId} onClick={() => editorRef.current?.focus()}>{label}</label>
+    <div className="compose-sheet">
       <div className="format-bar" role="toolbar" aria-label={t("compose.format")} aria-controls={id}>
         {TOGGLES.map((m) => (
           <button
@@ -270,10 +306,10 @@ export function RichEditor({ id, label, initialHtml, onChange, onError, handleRe
             ))}
           </select>
         </label>
-        <button type="button" onMouseDown={keepCursor} onClick={() => void addPhoto()}>
-          {t("compose.photo")}
-        </button>
+        {tools}
       </div>
+      {children}
+      <span id={labelId} className="sr-only">{label}</span>
       <div
         id={id}
         ref={editorRef}
@@ -287,8 +323,13 @@ export function RichEditor({ id, label, initialHtml, onChange, onError, handleRe
         lang="nl"
         onInput={emit}
         onPaste={handlePaste}
+        onMouseDown={photoDrag.handleMouseDown}
+        onDragStart={(e) => {
+          if (e.target instanceof HTMLImageElement) e.preventDefault();
+        }}
         onDrop={(e) => e.preventDefault()}
       />
+      {photoDrag.mark && <div className="drop-mark" aria-hidden="true" style={photoDrag.mark} />}
       {problem && <p className="form-problem" role="alert">{problem}</p>}
     </div>
   );

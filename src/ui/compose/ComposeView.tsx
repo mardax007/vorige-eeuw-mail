@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, onFilesDropped } from "../../api/client";
+import { api, onFileDrag } from "../../api/client";
 import { toVemError } from "../../api/errors";
 import type { Account, AttachmentFile, Draft, VemError } from "../../api/types";
 import { t } from "../../i18n";
@@ -11,7 +11,8 @@ import { formatBytes } from "../format";
 import { mailAccounts } from "../folders";
 import { useApp } from "../state/AppContext";
 import { AddressField } from "./AddressField";
-import { AttachmentList } from "./AttachmentList";
+import { AttachButtons, AttachmentList } from "./AttachmentList";
+import type { Point } from "./photoPlace";
 import { RichEditor, type RichEditorHandle } from "./RichEditor";
 import { formatAddressList, parseAddressList } from "./address";
 import { mentionsAttachment, messageSize, shrinkable } from "./attachments";
@@ -151,7 +152,6 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   // A ref as well as state: a save right after another must reuse the id the first one got.
   const draftId = useRef<string | null>(initial.id ?? null);
   const [version, setVersion] = useState(0);
-  const [isCcShown, setIsCcShown] = useState(initial.cc.length > 0);
   const [isBccShown, setIsBccShown] = useState(initial.bcc.length > 0);
   const [problem, setProblem] = useState<FieldProblem | null>(null);
   const [error, setError] = useState<VemError | null>(null);
@@ -160,6 +160,8 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   const [question, setQuestion] = useState<SendQuestion | null>(null);
   const [isAttachProblemShown, setIsAttachProblemShown] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  // Dropped photos on their way into the text: sending or closing now would leave them behind.
+  const [isPlacing, setIsPlacing] = useState(false);
   const isSendingRef = useRef(false);
   const isClosing = useRef(false);
   // The last save error, for when the screen is gone before it can show it.
@@ -192,7 +194,8 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
     setProblem((p) => (p && p.field in patch ? null : p));
   };
 
-  // Files dropped on the window (Windows) go along as attachments.
+  // Files dropped on the window (Windows): a photo over the text goes in there, the rest goes
+  // along as attachments.
   const addPaths = useCallback((paths: readonly string[]) => {
     if (paths.length === 0) return;
     setFields((f) => {
@@ -204,7 +207,11 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   useEffect(() => {
     let isOver = false;
     let stop: (() => void) | undefined;
-    void onFilesDropped(addPaths).then((unlisten) => {
+    const handlers = {
+      onOver: (at: Point | null) => editorRef.current?.dragOver(at),
+      onDrop: (paths: string[], at: Point | null) => addPaths(editorRef.current?.dropFiles(paths, at) ?? paths),
+    };
+    void onFileDrag(handlers).then((unlisten) => {
       if (isOver) unlisten();
       else stop = unlisten;
     });
@@ -283,7 +290,7 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
   };
   // Android's back key is Sluiten: the text is kept in Concepten first, never thrown away.
   useBackStep(true, () => {
-    if (!isSending) void handleClose();
+    if (!isSending && !isPlacing) void handleClose();
   }, 1);
 
   const addAttachments = async (photos: boolean) => {
@@ -384,110 +391,113 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
 
   return (
     <section className="compose" aria-label={title}>
-      <header className="compose-header">
-        <h2>{title}</h2>
-        <p className="save-note" role="status">
-          {isSavedNoteShown ? t("compose.saved") : ""}
-        </p>
-        <div className="button-row">
-          <button type="button" className="primary" disabled={isSending} onClick={() => handleSend()}>
-            <Icon name="sent" />
-            {t("compose.send")}
-          </button>
-          <button type="button" disabled={isSending} onClick={handleClose}>{t("compose.close")}</button>
-        </div>
-      </header>
+      <h2 className="sr-only">{title}</h2>
       {error && <ErrorBox error={error} onClose={() => setError(null)} />}
       {isCloseRefused && <p className="form-problem" role="alert">{t("compose.notSavedStays")}</p>}
-      {senders.length > 1 && (
-        <div className="form-row">
-          <label htmlFor="compose-from">{t("compose.from")}</label>
-          <select
-            id="compose-from"
-            value={senderValue(fields.accountId, fields.fromAddress)}
-            onChange={(e) => {
-              const picked = senders.find((s) => s.value === e.target.value);
-              if (picked) handleFrom(picked);
-            }}
-          >
-            {senders.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </div>
-      )}
-      <AddressField
-        id="compose-to"
-        label={t("compose.to")}
-        value={fields.to}
-        problem={problemFor("to")}
-        inputRef={toRef}
-        onChange={(to) => update({ to })}
-      />
-      {isCcShown && (
-        <AddressField
-          id="compose-cc"
-          label={t("compose.cc")}
-          value={fields.cc}
-          problem={problemFor("cc")}
-          inputRef={ccRef}
-          onChange={(cc) => update({ cc })}
-        />
-      )}
-      {isBccShown && (
-        <AddressField
-          id="compose-bcc"
-          label={t("compose.bcc")}
-          hint={t("compose.bccHint")}
-          value={fields.bcc}
-          problem={problemFor("bcc")}
-          inputRef={bccRef}
-          onChange={(bcc) => update({ bcc })}
-        />
-      )}
-      {(!isCcShown || !isBccShown) && (
-        <div className="button-row add-fields">
-          {!isCcShown && (
-            <button type="button" onClick={() => setIsCcShown(true)}>{t("compose.addCc")}</button>
-          )}
-          {!isBccShown && (
-            <button type="button" onClick={() => setIsBccShown(true)}>{t("compose.addBcc")}</button>
-          )}
-        </div>
-      )}
-      <div className="form-row">
-        <label htmlFor="compose-subject">{t("compose.subject")}</label>
-        <input
-          id="compose-subject"
-          type="text"
-          spellCheck
-          lang="nl"
-          value={fields.subject}
-          onChange={(e) => update({ subject: e.target.value })}
-        />
-      </div>
       <RichEditor
         id="compose-body"
         label={t("compose.body")}
         initialHtml={initialHtml}
         onChange={({ text, html }) => update({ body: text, bodyHtml: html })}
         onError={(e) => setError(toVemError(e))}
+        onAttach={addPaths}
+        onBusy={setIsPlacing}
         handleRef={editorRef}
-      />
-      <AttachmentList
-        paths={fields.attachments}
-        files={files}
-        shrinkPhotos={fields.shrinkPhotos}
-        problem={attachProblem}
-        problemRef={attachProblemRef}
-        onAdd={() => void addAttachments(false)}
-        onAddPhotos={appInfo?.isIphone ? () => void addAttachments(true) : undefined}
-        onRemove={(index) => update({ attachments: fields.attachments.filter((_, j) => j !== index) })}
-        onShrinkChange={(shrinkPhotos) => update({ shrinkPhotos })}
-      />
+        tools={
+          <AttachButtons
+            onAdd={() => void addAttachments(false)}
+            onAddPhotos={appInfo?.isIphone ? () => void addAttachments(true) : undefined}
+          />
+        }
+      >
+        <div className="compose-head">
+          <div className="compose-send">
+            <button type="button" className="primary send-button" disabled={isSending || isPlacing} onClick={() => handleSend()}>
+              <Icon name="sent" />
+              {t("compose.send")}
+            </button>
+            <button type="button" disabled={isSending || isPlacing} onClick={handleClose}>{t("compose.close")}</button>
+          </div>
+          <div className="compose-fields">
+            {senders.length > 1 && (
+              <div className="compose-row">
+                <label className="field-word" htmlFor="compose-from">{t("compose.from")}</label>
+                <select
+                  id="compose-from"
+                  value={senderValue(fields.accountId, fields.fromAddress)}
+                  onChange={(e) => {
+                    const picked = senders.find((s) => s.value === e.target.value);
+                    if (picked) handleFrom(picked);
+                  }}
+                >
+                  {senders.map((s) => (
+                    <option key={s.value} value={s.value}>{s.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <AddressField
+              id="compose-to"
+              label={t("compose.to")}
+              value={fields.to}
+              problem={problemFor("to")}
+              inputRef={toRef}
+              onChange={(to) => update({ to })}
+            />
+            <AddressField
+              id="compose-cc"
+              label={t("compose.cc")}
+              value={fields.cc}
+              problem={problemFor("cc")}
+              inputRef={ccRef}
+              onChange={(cc) => update({ cc })}
+              extra={
+                !isBccShown && (
+                  <button type="button" className="quiet" onClick={() => setIsBccShown(true)}>{t("compose.addBcc")}</button>
+                )
+              }
+            />
+            {isBccShown && (
+              <AddressField
+                id="compose-bcc"
+                label={t("compose.bcc")}
+                hint={t("compose.bccHint")}
+                value={fields.bcc}
+                problem={problemFor("bcc")}
+                inputRef={bccRef}
+                onChange={(bcc) => update({ bcc })}
+              />
+            )}
+            <div className="compose-row">
+              <label className="field-word" htmlFor="compose-subject">{t("compose.subject")}</label>
+              <input
+                id="compose-subject"
+                type="text"
+                spellCheck
+                lang="nl"
+                value={fields.subject}
+                onChange={(e) => update({ subject: e.target.value })}
+              />
+            </div>
+          </div>
+        </div>
+        <AttachmentList
+          paths={fields.attachments}
+          files={files}
+          shrinkPhotos={fields.shrinkPhotos}
+          problem={attachProblem}
+          problemRef={attachProblemRef}
+          onRemove={(index) => update({ attachments: fields.attachments.filter((_, j) => j !== index) })}
+          onShrinkChange={(shrinkPhotos) => update({ shrinkPhotos })}
+        />
+      </RichEditor>
       {/* At the end of the sheet, away from Versturen and Sluiten, so it is not pressed by mistake. */}
-      <div className="button-row compose-end">
-        <button type="button" className="quiet" disabled={isSending} onClick={() => void handleDiscard()}>
+      <div className="compose-end">
+        {!appInfo?.isPhone && <p className="hint">{t("compose.photoHint")}</p>}
+        <p className="save-note" role="status">
+          {isPlacing ? t("compose.photoPlacing") : isSavedNoteShown ? t("compose.saved") : ""}
+        </p>
+        <button type="button" className="quiet" disabled={isSending || isPlacing} onClick={() => void handleDiscard()}>
           <Icon name="trash" />
           {t("compose.discard")}
         </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { api } from "../../api/client";
 import type { Addr, Contact } from "../../api/types";
 import { t } from "../../i18n";
@@ -20,6 +20,8 @@ interface AddressFieldProps {
   /** A short explanation under the box, read out with it. */
   hint?: string;
   inputRef?: Ref<HTMLInputElement>;
+  /** At the end of the line. */
+  extra?: ReactNode;
 }
 
 function suggestionsFrom(contacts: readonly Contact[], typed: string): Addr[] {
@@ -33,10 +35,10 @@ function suggestionsFrom(contacts: readonly Contact[], typed: string): Addr[] {
 }
 
 /**
- * An address box that suggests contacts while typing (arrow keys walk the suggestions), with a
- * "Contactpersonen" button for picking people from the address book without typing.
+ * An address box that suggests contacts while typing (arrow keys walk the suggestions). Its word is
+ * a button, as in Outlook: it opens Contactpersonen to pick people without typing.
  */
-export function AddressField({ id, label, value, onChange, problem = null, hint, inputRef }: AddressFieldProps) {
+export function AddressField({ id, label, value, onChange, problem = null, hint, inputRef, extra }: AddressFieldProps) {
   const [suggestions, setSuggestions] = useState<Addr[]>([]);
   const [isPicking, setIsPicking] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -98,34 +100,33 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
 
   return (
     <div
-      className="form-row"
+      className="compose-row"
       ref={rowRef}
       onBlur={(e) => {
         // Leaving the box and its suggestions closes them; moving between the two does not.
         if (!rowRef.current?.contains(e.relatedTarget as Node | null)) setSuggestions([]);
       }}
     >
-      <div className="field-head">
-        <label htmlFor={id}>{label}</label>
-        <button
-          type="button"
-          ref={pickButtonRef}
-          className="quiet"
-          aria-expanded={isPicking}
-          aria-label={t("compose.pickFor", { field: label })}
-          onClick={() => {
-            setSuggestions([]);
-            setIsPicking((v) => !v);
-          }}
-        >
-          <Icon name="contacts" />
-          {t("nav.contacts")}
-        </button>
-      </div>
+      <button
+        type="button"
+        ref={pickButtonRef}
+        className="field-button"
+        aria-expanded={isPicking}
+        aria-label={t("compose.pickFor", { field: label })}
+        title={t("compose.pickFor", { field: label })}
+        onClick={() => {
+          setSuggestions([]);
+          setIsPicking((v) => !v);
+        }}
+      >
+        <Icon name="contacts" />
+        {label}
+      </button>
       <input
         id={id}
         ref={inputRef}
         type="text"
+        aria-label={label}
         inputMode="email"
         autoComplete="off"
         autoCapitalize="off"
@@ -146,6 +147,7 @@ export function AddressField({ id, label, value, onChange, problem = null, hint,
           }
         }}
       />
+      {extra}
       {hint && (
         <p id={hintId} className="hint">
           {hint}
