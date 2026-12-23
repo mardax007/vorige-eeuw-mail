@@ -38,7 +38,7 @@ to every feature.
 | Invitations shown readably (C11) | 5 | What, when, where and who invites, above the text (decision 29) |
 | Backup to a USB stick (C14) | 5 | Windows only: everything but passwords, and a restore (decision 29) |
 | Several addresses in one mailbox | 5 | Other addresses (an own domain at iCloud) with a Postvak IN per domain and a "Van" choice (decision 32) |
-| A richer Write screen | 5 | Formatting, BCC, Dutch spellcheck and photos in the text (decision 33) |
+| A richer Write screen | 5 | Formatting, BCC, Dutch spellcheck and photos in the text (decision 33); laid out like Outlook, photos dragged to their place (decision 44) |
 | A complete Write screen | 5 | Sizes of attachments, a warning before a message the provider refuses, Weggooien with undo, picking people from Contactpersonen, the signature that follows "Van", attachments on a phone (decision 35) |
 | A dark look | 5 | Instellingen > Weergave: Licht, Donker, or as Windows is set. Light stays the start (decision 36) |
 | Agent access (MCP), hidden | 5 | Windows only, for Martijn: an AI agent reads, drafts or sends for chosen own addresses only, behind "Geavanceerd" (decision 38, `agent-access.md`) |

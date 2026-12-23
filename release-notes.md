@@ -1,7 +1,9 @@
 - Een postvak toevoegen is eenvoudiger: het programma vindt de e-mailadressen van Outlook en Windows Live Mail op uw computer en neemt de instellingen over. U typt alleen nog het wachtwoord.
 - Nieuwsbrieven staan bij elkaar onder Nieuwsbrieven, en u kunt zich daar afmelden.
 - Nieuw: een donkere weergave, bij Instellingen onder Weergave. Het hele programma ziet er rustiger uit.
-- Het schrijfscherm is af: u ziet hoe groot een bijlage is, u kiest mensen uit Contactpersonen, en met Weggooien gooit u een bericht weg.
+- Het schrijfscherm lijkt nu op dat van Outlook. Een foto sleept u naar de plek in de tekst waar u hem wilt hebben.
+- Bij het schrijven ziet u hoe groot een bijlage is, kiest u mensen uit Contactpersonen, en gooit u een bericht weg met Weggooien.
 - Bij een nieuw postvak ziet u de nieuwste mail het eerst. Mail overzetten uit een ander postvak stopt niet meer halverwege met een foutmelding.
 - Een label verwijderen kan nu: kies het label in de lijst met mappen, en daarna Label verwijderen.
+- De instellingen van een postvak vindt u nu bij het postvak zelf: druk op het tandwiel naast de naam.
 - Bij Telefoon koppelen staat een code waarmee u het programma op een Android-telefoon zet.

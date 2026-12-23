@@ -321,6 +321,22 @@ one by itself.
   an iPhone, "Nieuwe mail direct melden" is hidden there, attachments open in Apple's viewer, and the
   mail stays out of iCloud backups. Mail kept on the PC does not reach an iPhone. See `iphone.md`.
 
+- **Decision 43, settings per mailbox at the mailbox, and linking first on a phone (Martijn, 23
+  December 2026: "Ik wil instellingen per postvak als instellingen icoon bij het postvak. Globale
+  instellingen globaal houden", "Waarom zie ik dat scherm, wat als ik gewoon mijn pc wil
+  koppelen", "Ik wil Geavanceerd verbergen").** A gear next to each mailbox opens the page of that
+  mailbox; Instellingen holds only what counts for the whole app. A new phone offers "Koppelen met
+  mijn computer" before it asks for an address: the PC's code now also names the mailboxes, so only
+  the password is typed. "Geavanceerd" has a button to hide itself; hiding does not switch agent
+  access off. Claude's choice: **no password is in the code**, because a hard rule keeps passwords
+  off the way between PC and phone; changing that is Martijn's.
+
+- **Decision 44, Write like classic Outlook, photos dragged into the text (Martijn, 23 December 2026:
+  "Ik wil foto's erin kunnen slepen en tussen de tekst willen plaatsen. Foto in de tekst knop mag
+  weg", "Meer dit idee" with a picture of Outlook's window).** Replaces the button of decision 33.
+  Rules in `screens.md`. Claude's choices: the toolbar keeps words instead of Outlook's bare icons,
+  CC is always there, and on a phone, where nothing can be dragged in, a photo is pasted or attached.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
@@ -487,3 +503,5 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-12-23 | Decision 40: the setup screen looks on the PC for the addresses and settings of other mail programs (Martijn); saved passwords stay unread and Thunderbird unsearched (Claude Code's reading) |
 | 2026-12-23 | Decision 41: "Telefoon koppelen" shows a code that downloads the Android app (Martijn) |
 | 2026-12-23 | Decision 42: an app for Martijn's own iPhone, signed for free, built in WSL (Martijn) |
+| 2026-12-23 | Decision 43: settings per mailbox behind a gear at the mailbox; a new phone offers linking with the PC first; Geavanceerd can be hidden with a button (Martijn) |
+| 2026-12-23 | Decision 44: Write laid out like classic Outlook; photos are dragged into the text, the button is gone (Martijn) |

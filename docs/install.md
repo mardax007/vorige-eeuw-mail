@@ -61,7 +61,8 @@ Vorige Eeuw Mail staat niet in de Play Store. Martijn stuurt u een link naar het
 4. Tik op **Installeren** en daarna op **Openen**. *(schermafdruk: `android-2-installeren.png`)*
 
 Het programma vraagt uw naam en uw e-mailadres, net als op de pc. Gebruikt u Gmail, dan vraagt
-het op de telefoon om een **app-wachtwoord**. Martijn maakt dat voor u.
+het op de telefoon om een **app-wachtwoord**. Het scherm zegt stap voor stap hoe u dat maakt, met
+een knop die de juiste pagina van Google opent.
 
 **Een nieuwe versie.** Op de telefoon werkt het programma zichzelf niet ongemerkt bij; Android
 staat dat niet toe. Er verschijnt bovenaan een blauwe balk: *Er is een nieuwe versie*. Tik op

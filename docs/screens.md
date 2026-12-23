@@ -86,7 +86,12 @@ recognise, and leave out what makes Outlook hard.
 **Pressing**
 
 - Buttons and list rows at least 44 × 44 px.
-- Every button has a word on it. An icon may sit next to the word, never instead of it.
+- Every button has a word on it. An icon may sit next to the word, never instead of it. One
+  exception, asked for by Martijn (decision 43): the gear next to a mailbox's name in the folder
+  list. It is 44 px, its name for a screen reader is the full sentence, and Instellingen says in
+  words where to find it.
+- Every screen has a visible way back, also "Postvak toevoegen" while it looks up settings. Only
+  the very first start has none: there is nothing to go back to yet.
 - Nothing only on hover, only by right-click, only by swiping or only by keyboard shortcut. Each of
   those may exist as an extra way, never as the only way. Outlook's common shortcuts (Ctrl+N new,
   Ctrl+R reply, Delete) work as extras.
@@ -105,19 +110,25 @@ recognise, and leave out what makes Outlook hard.
   first, then each account with its own Postvak IN, Verzonden items and Verwijderde items.
 - The "Nieuwe e-mail", "Beantwoorden", "Allen beantwoorden" and "Doorsturen" buttons appear in
   phase 2b, when writing exists; phase 2a shows no button that does nothing.
-- Write (decision 33): CC and BCC stay behind "CC toevoegen" and "BCC toevoegen"; BCC says in one
-  line that the others do not see those people. Above the text one row of worded buttons: "Vet",
-  "Schuin", "Onderstreept", "Opsomming", "Grote letters", a "Kleur" list with four named colours,
-  and "Foto in de tekst". Pasted text loses its formatting. A message without formatting goes as
+- Write is laid out like classic Outlook (decision 44): the toolbar on top, a big "Versturen" at the
+  left with "Sluiten" under it, then Van, Aan, CC and Onderwerp each on its own line, and the text
+  below without a box around it. On a phone "Versturen" and "Sluiten" stand on top, the toolbar
+  comes right above the text, and the app's own top bar is hidden while writing.
+- Write (decision 33): BCC stays behind "BCC toevoegen" and says in one line that the others do not
+  see those people. The toolbar has worded buttons: "Vet", "Schuin", "Onderstreept", "Opsomming",
+  "Grote letters", a "Kleur" list with four named colours, and "Bijlage toevoegen". Pasted text loses its formatting. A message without formatting goes as
   plain text only. The subject and the text are spell-checked in Dutch.
 - Write, the rest (decision 35): each attachment shows its name and size ("4,2 MB, wordt 380 kB"
   when it is made smaller), several show "Samen …". "Foto's kleiner maken" appears only when a
   large photo is attached, with what it saves. A message too big for the provider gets one
   sentence under the files, at once, and Versturen points at it instead of sending. "Weggooien" is
-  the last button on the sheet, away from Versturen and Sluiten. "Contactpersonen" stands on the
-  line of Aan, CC and BCC and opens a list to pick from; a press adds, a second press takes out.
-  The cursor starts at Aan, or in the text for a reply. A pasted picture goes into the text like
-  "Foto in de tekst"; pasted text still loses its formatting.
+  the last button on the sheet, away from Versturen and Sluiten. "Aan", "CC" and "BCC" are
+  buttons that open a list of Contactpersonen to pick from; a press adds, a second press takes out.
+  The cursor starts at Aan, or in the text for a reply.
+- Photos in the text (decision 44): on the PC a photo is dragged to its place, a line shows where it
+  lands, and it never splits a word. Dragging it again moves it; a click selects it, so Delete
+  takes it out. A pasted picture goes in at the cursor. Any other file, a photo let go outside the
+  text and a photo the text cannot hold go along as attachments.
 - The dark look (decision 36): chosen under Instellingen > Weergave, never by itself. The same
   parts, sizes and words; only colours change, and every text keeps 7:1. A mail with colours of
   its own, the sheet to write on and a print stay white.

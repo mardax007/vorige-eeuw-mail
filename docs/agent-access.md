@@ -11,7 +11,8 @@ Windows only. Not on the phone. The family never sees it.
 
 - **Hidden menu.** Tapping the version number in Help seven times shows "Geavanceerd" under
   Instellingen (like Android's developer options), with the line "Geavanceerd staat aan". The
-  same seven taps hide it again. Kept in `kv` (`advanced.unlocked`), per PC. Hiding the menu does not
+  same seven taps hide it again, and so does the button "Geavanceerd verbergen" at the end of the
+  section (decision 43). Kept in `kv` (`advanced.unlocked`), per PC. Hiding the menu does not
   switch agent access off; the switch below does.
 - **Instellingen > Geavanceerd > Toegang voor een AI-agent** (`src/ui/settings/AgentSection.tsx`).
   - One switch, "Agent-toegang", off by default.

@@ -74,7 +74,8 @@ pass, with sources), `docs/sources.md` (older links).
   (Martijn, 19 November 2026).
 - Besides mail servers, the app contacts only GitHub (updates and Martijn's log requests), the
   settings lookup (the domain's autoconfig host, Thunderbird's ISPDB, DNS), Google's and Microsoft's
-  sign-in pages when the user signs in that way, Microsoft's WebView2 installer, the user's own paired
+  sign-in pages when the user signs in that way (and Google's app-password page, opened in the
+  system browser when the user presses "App-wachtwoord maken"), Microsoft's WebView2 installer, the user's own paired
   phone or PC on the local network (a UDP broadcast to find it, then one TCP connection from the PC to
   the phone; only private addresses; added 17 November 2026, decision 26), when the user asks, a
   remote image's server, and, when the user chooses "Afmelden" for a newsletter, that newsletter's own
