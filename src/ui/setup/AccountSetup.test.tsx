@@ -49,6 +49,21 @@ describe("password route", () => {
     expect(await screen.findByRole("navigation", { name: "Mappen" })).toBeTruthy();
   });
 
+  it("shows all mail after a next mailbox whose folders are not in yet", async () => {
+    resetMockBackend({ ...createSampleState(), foundAccounts: [] });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("navigation", { name: "Mappen" });
+    await user.click(screen.getAllByRole("button", { name: /^Verzonden items/ })[0]);
+    await user.click(screen.getByRole("button", { name: "Instellingen" }));
+    await user.click(await screen.findByRole("button", { name: "Postvak toevoegen" }));
+    vi.spyOn(api, "listFolders").mockImplementation(async (id) => (id === null ? createSampleState().folders.map((f) => ({ ...f, unread: 0, total: 0, synced: true })) : []));
+    await user.type(await screen.findByLabelText("Uw naam"), "Piet");
+    await user.type(screen.getByLabelText("Uw e-mailadres"), "piet@solcon.nl{Enter}");
+    await user.type(await screen.findByLabelText("Wachtwoord van uw e-mail"), "goed{Enter}");
+    expect(await screen.findByRole("heading", { name: "Alle postvakken" })).toBeTruthy();
+  });
+
   it("asks before a password goes to a guessed host", async () => {
     const user = await fillAddress("Ria", "ria@eigen-domein.nl");
     expect(await screen.findByText(/mail\.hosting-voorbeeld\.example/)).toBeTruthy();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
+import { ALL_INBOXES_ID } from "../../api/commands";
 import { isStoppedSignIn, toVemError } from "../../api/errors";
 import type { Account, FoundAccount, ServerSettings, VemError } from "../../api/types";
 import { t } from "../../i18n";
@@ -80,6 +81,9 @@ export function AccountSetup({ isFirstRun: isFirstRunNow }: AccountSetupProps) {
     const folders = await api.listFolders(account.id);
     const inbox = folders.find((f) => f.role === "inbox");
     if (inbox) setLocation({ kind: "folder", folderId: inbox.id });
+    // Its folders are often not in yet. The first mailbox opens by itself once they are; next to
+    // others the new mail shows under Alle postvakken, not under the folder that was open before.
+    else if (!isWelcome) setLocation({ kind: "folder", folderId: ALL_INBOXES_ID });
     setHasAdded(true);
     setTypedName("");
     const left = await added(account.email);

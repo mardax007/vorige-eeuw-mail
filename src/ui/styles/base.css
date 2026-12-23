@@ -269,6 +269,12 @@ button[aria-current="page"]:hover {
   outline-offset: 2px;
 }
 
+/* A heading that gets the focus so it is read out: there is nothing to press on it. */
+h2[tabindex="-1"]:focus-visible,
+h3[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* Full-width rows sit against the edge of a scrolling pane; draw the ring inside so it is not cut off. */
 .message-row:focus-visible,
 .folder-button:focus-visible,
