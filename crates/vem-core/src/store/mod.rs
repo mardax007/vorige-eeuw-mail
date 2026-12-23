@@ -12,7 +12,7 @@ pub mod lists;
 pub mod messages;
 mod outbox;
 mod search;
-mod tags;
+pub(crate) mod tags;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};

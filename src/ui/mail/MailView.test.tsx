@@ -215,6 +215,48 @@ describe("message buttons", () => {
   });
 });
 
+describe("a label", () => {
+  const openLabel = async () => {
+    const user = await renderApp();
+    const nav = within(screen.getByRole("navigation", { name: "Mappen" }));
+    await user.click(nav.getByRole("button", { name: "Familie" }));
+    await screen.findByRole("heading", { name: "Familie" });
+    return { user, nav };
+  };
+
+  it("is deleted from its own list after a question, and the mail stays", async () => {
+    const before = (await api.listTagMessages("t-familie")).map((m) => m.id);
+    const { user, nav } = await openLabel();
+    await user.click(await screen.findByRole("button", { name: "Label verwijderen" }));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByText(/Familie/)).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: "Label verwijderen" }));
+    expect(await screen.findByRole("heading", { name: "Alle postvakken" })).toBeTruthy();
+    expect(nav.queryByRole("button", { name: "Familie" })).toBeNull();
+    expect(await api.listTagMessages("t-familie")).toEqual([]);
+    expect(before.length).toBeGreaterThan(0);
+    for (const id of before) expect((await api.getMessage(id, false)).tagIds).not.toContain("t-familie");
+  });
+
+  it("stays when the question is answered with Annuleren", async () => {
+    const { user, nav } = await openLabel();
+    await user.click(await screen.findByRole("button", { name: "Label verwijderen" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Annuleren" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(nav.getByRole("button", { name: "Familie" })).toBeTruthy();
+  });
+
+  it("stays on screen with an error when deleting fails", async () => {
+    vi.spyOn(api, "deleteTag").mockRejectedValue({ code: "VEM-STORE-WRITE-01" });
+    const { user, nav } = await openLabel();
+    await user.click(await screen.findByRole("button", { name: "Label verwijderen" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Label verwijderen" }));
+    expect(await screen.findByText(/VEM-STORE-WRITE-01/)).toBeTruthy();
+    expect(nav.getByRole("button", { name: "Familie" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Familie" })).toBeTruthy();
+  });
+});
+
 describe("search", () => {
   it("ends when a folder is picked, also the same one again", async () => {
     const user = await renderApp();

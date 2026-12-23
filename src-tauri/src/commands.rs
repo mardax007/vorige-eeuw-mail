@@ -348,10 +348,8 @@ fn create_tag(state: State<'_, AppState>, name: String, color: String) -> R<Tag>
 
 #[tauri::command]
 fn delete_tag(app: AppHandle, state: State<'_, AppState>, tag_id: String) -> R<()> {
-    state.engine.store.delete_tag(&tag_id)?;
-    for a in state.engine.store.accounts()? {
-        let _ = app.emit("mail:changed", serde_json::json!({ "accountId": a.id, "folderId": null }));
-    }
+    let t = actions::delete_tag(&state.engine.store, &tag_id)?;
+    notify_touched(&app, &state, &t);
     Ok(())
 }
 

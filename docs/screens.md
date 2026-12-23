@@ -136,6 +136,8 @@ recognise, and leave out what makes Outlook hard.
 - A tag shows as its word on a coloured background, with enough contrast; colour never carries the
   meaning alone. One "Label" button on a message; no drag and drop needed.
 - Tags appear under "Labels" in the folder pane as lists ("Rekeningen", "Familie"), each across all accounts.
+  Above such a list: "Label verwijderen", with a question that says the mail itself stays. The Label
+  menu of a message says where to find it.
 - Contactpersonen: one simple list, sorted by name, with a search box. Opening a contact shows its
   addresses and the recent mail with that person. No columns, no groups in version 1.
 

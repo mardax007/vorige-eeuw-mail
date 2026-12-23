@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { ALL_INBOXES_ID } from "../../api/commands";
 import type { Folder, MessageSummary } from "../../api/types";
@@ -9,6 +9,7 @@ import { useBackStep } from "../common/useBackStep";
 import { folderLabel } from "../folders";
 import { useApp, type MailLocation } from "../state/AppContext";
 import { FolderPane } from "./FolderPane";
+import { LabelBar } from "./LabelBar";
 import { ListBar } from "./lists/ListBar";
 import { NewslettersView } from "./lists/NewslettersView";
 import { MessageList, type ListItem } from "./MessageList";
@@ -166,6 +167,12 @@ export function MailView() {
   else if (location.kind === "list") emptyText = t("lists.empty");
   else if (app.isSyncing) emptyText = t("list.emptySyncing");
 
+  const openTag = location.kind === "tag" ? tags.find((x) => x.id === location.tagId) : undefined;
+  let intro: ReactNode;
+  if (location.kind === "list" && !isSearching)
+    intro = <ListBar key={location.listId} listId={location.listId} accountId={location.accountId} />;
+  else if (openTag && !isSearching) intro = <LabelBar key={openTag.id} tag={openTag} />;
+
   const middle =
     location.kind === "outbox" && !isSearching ? (
       <OutboxView />
@@ -173,7 +180,7 @@ export function MailView() {
       <NewslettersView accountId={location.accountId} />
     ) : (
       <MessageList
-        title={isSearching ? t("search.results") : locationTitle(location, folder, tags.find((x) => location.kind === "tag" && x.id === location.tagId)?.name)}
+        title={isSearching ? t("search.results") : locationTitle(location, folder, openTag?.name)}
         items={items}
         tags={tags}
         selectedId={openMessageId}
@@ -187,7 +194,7 @@ export function MailView() {
         onLoadMore={list.loadMore}
         onOpen={open}
         actions={actions}
-        intro={location.kind === "list" && !isSearching ? <ListBar key={location.listId} listId={location.listId} accountId={location.accountId} /> : undefined}
+        intro={intro}
         fetching={isSearching ? [] : fetching}
       />
     );

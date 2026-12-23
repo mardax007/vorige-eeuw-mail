@@ -83,7 +83,9 @@ impl Store {
         if let Some(t) = self.tag_for_keyword(keyword)? {
             return Ok(t);
         }
-        if let Some(t) = self.tags()?.into_iter().find(|t| t.name.eq_ignore_ascii_case(shown_name)) {
+        // Also by the keyword its name gives: a Gmail label "Oma, opa" is `$vem_Oma_opa` elsewhere.
+        let is_same = |t: &Tag| t.name.eq_ignore_ascii_case(shown_name) || keyword_for(&t.name).eq_ignore_ascii_case(keyword);
+        if let Some(t) = self.tags()?.into_iter().find(is_same) {
             return Ok(t);
         }
         let id = new_id();
@@ -159,5 +161,7 @@ mod tests {
         assert!(s.messages_with_tag(&t.id, 10).unwrap().is_empty());
         let g = s.tag_from_server("Werk", "Werk").unwrap();
         assert_eq!(s.tag_for_keyword("werk").unwrap().unwrap().id, g.id);
+        let both = s.tag_from_server("gmail:Oma, opa", "Oma, opa").unwrap();
+        assert_eq!(s.tag_from_server("$vem_Oma_opa", "Oma opa").unwrap().id, both.id, "one tag for both mailboxes");
     }
 }

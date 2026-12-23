@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::client::{Imap, RemoteMessage};
-use super::ops;
+use super::{labels, ops};
 use crate::error::Result;
 use crate::model::FolderRole;
 use crate::store::folders::{FolderInfo, FolderSync};
@@ -236,7 +236,7 @@ async fn sync_known(
             store.set_flags(*id, Some(!m.seen), Some(m.flagged))?;
             report.changed_folders.insert(f.id);
         }
-        apply_keywords(store, *id, &m)?;
+        apply_keywords(store, f, *id, &m)?;
     }
     Ok(report)
 }
@@ -248,7 +248,7 @@ fn store_remote(store: &Store, f: &FolderInfo, m: &RemoteMessage) -> Result<i64>
     if let Some(mid) = parsed_id.as_deref()
         && let Some(id) = store.adopt_by_message_id(f.id, mid, m.uid)? {
             store.set_flags(id, Some(!m.seen), Some(m.flagged))?;
-            apply_keywords(store, id, m)?;
+            apply_keywords(store, f, id, m)?;
             return Ok(id);
         }
     let id = store.insert_message(&NewMessage {
@@ -262,25 +262,30 @@ fn store_remote(store: &Store, f: &FolderInfo, m: &RemoteMessage) -> Result<i64>
         size: m.size,
         fallback_date: m.internal_date,
     })?;
-    apply_keywords(store, id, m)?;
+    apply_keywords(store, f, id, m)?;
     Ok(id)
 }
 
 /// Server keywords and Gmail labels become tags (docs/sync.md, Tags and the star).
-fn apply_keywords(store: &Store, id: i64, m: &RemoteMessage) -> Result<()> {
+fn apply_keywords(store: &Store, f: &FolderInfo, id: i64, m: &RemoteMessage) -> Result<()> {
     let mut tag_ids = Vec::new();
+    let mut add = |on_server: &str, shown: &str| -> Result<()> {
+        let is_known = store.tag_for_keyword(on_server)?.is_some();
+        if is_known || !labels::is_being_deleted(store, &f.account_id, f.id, on_server)? {
+            tag_ids.push(store.tag_from_server(on_server, shown)?.id);
+        }
+        Ok(())
+    };
     for k in &m.keywords {
         if let Some(name) = k.strip_prefix("$vem_") {
-            let shown = store.tag_for_keyword(k)?.map(|t| t.name).unwrap_or_else(|| name.replace('_', " "));
-            tag_ids.push(store.tag_from_server(k, &shown)?.id);
+            add(k, &name.replace('_', " "))?;
         }
     }
     for l in &m.gmail_labels {
         if l.starts_with('\\') {
             continue;
         }
-        let shown = super::utf7::decode(l);
-        tag_ids.push(store.tag_from_server(&format!("gmail:{l}"), &shown)?.id);
+        add(&format!("gmail:{l}"), &super::utf7::decode(l))?;
     }
     if !tag_ids.is_empty() || !m.keywords.is_empty() || !m.gmail_labels.is_empty() {
         store.set_message_tags(id, &tag_ids)?;

@@ -358,6 +358,22 @@ impl Imap {
         self.session.uid_search("ALL").await.map_err(|e| fail(&rec, Code::ImapCmd01, e))
     }
 
+    /// Messages in the open folder that carry a keyword.
+    pub async fn uids_with_keyword(&mut self, keyword: &str) -> Result<Vec<u32>> {
+        self.search(&format!("KEYWORD {keyword}")).await
+    }
+
+    /// Messages in the open Gmail folder that carry a label.
+    pub async fn uids_with_label(&mut self, label: &str) -> Result<Vec<u32>> {
+        self.search(&format!("X-GM-LABELS {}", quote(label))).await
+    }
+
+    async fn search(&mut self, query: &str) -> Result<Vec<u32>> {
+        let rec = self.rec.clone();
+        let found = self.session.uid_search(query).await.map_err(|e| fail(&rec, Code::ImapCmd01, e))?;
+        Ok(found.into_iter().collect())
+    }
+
     pub async fn store(&mut self, uids: &[u32], add: bool, flags: &str) -> Result<()> {
         let rec = self.rec.clone();
         if uids.is_empty() {

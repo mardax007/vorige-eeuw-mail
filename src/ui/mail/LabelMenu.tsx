@@ -70,6 +70,7 @@ export function LabelMenu({ messageId, tags, activeTagIds, onChanged, onClose, o
           );
         })}
       </ul>
+      {tags.length > 0 && <p className="hint">{t("tag.deleteHint")}</p>}
       <form onSubmit={handleSubmit}>
         <h4>{t("tag.new")}</h4>
         <div className="form-row">

@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::client::Imap;
+use super::labels;
 use crate::error::Result;
 use crate::model::now;
 use crate::store::Store;
@@ -91,6 +92,9 @@ pub enum Op {
     Flags { message_id: i64, seen: Option<bool>, flagged: Option<bool> },
     #[serde(rename_all = "camelCase")]
     Keyword { message_id: i64, keyword: String, add: bool },
+    /// A deleted tag: take it off every message in one folder.
+    #[serde(rename_all = "camelCase")]
+    ClearTag { folder: i64, keyword: String, name: String },
     /// Move on the server; `to_folder` None means delete for good (from Verwijderde items).
     #[serde(rename_all = "camelCase")]
     Move { message_id: i64, from_folder: i64, uid: u32, to_folder: Option<i64>, after: i64 },
@@ -194,13 +198,13 @@ async fn apply_one(store: &Store, imap: &mut Imap, op: &Op) -> Result<()> {
             let Some(uid) = m.uid else { return Ok(()) };
             let folder = store.folder(m.folder_id)?;
             imap.open(&folder.name, false).await?;
-            if let Some(label) = keyword.strip_prefix("gmail:") {
-                imap.gmail_label(&[uid], *add, label).await
-            } else if folder.keywords_ok || imap.is_gmail() {
-                imap.store(&[uid], *add, keyword).await
-            } else {
-                Ok(()) // The server keeps no keywords here: the tag stays local only.
-            }
+            // Deleted since: the clean-up of the tag itself follows in the queue.
+            let Some(tag) = store.tag_for_keyword(keyword)? else { return Ok(()) };
+            labels::set_on_message(imap, uid, keyword, &tag.name, *add, folder.keywords_ok).await
+        }
+        Op::ClearTag { folder, keyword, name } => {
+            let Ok(f) = store.folder(*folder) else { return Ok(()) };
+            labels::clear_folder(imap, &f.name, keyword, name).await
         }
         Op::Move { message_id, from_folder, uid, to_folder, .. } => {
             let from = store.folder(*from_folder)?;

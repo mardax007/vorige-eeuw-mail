@@ -102,6 +102,16 @@ in version 1.
   and colour live in our tag table, keyed by the keyword.
 - Gmail: tags are labels, through `X-GM-LABELS`, not keywords. Adding a label does not move the
   message. Spike task 16 checks how Gmail treats keywords as well.
+- One tag can sit on mail in several mailboxes. The tag table keeps one name for it; the name for the
+  other kind of server is worked out from the word (`crates/vem-core/src/imap/labels.rs`).
+- Taking a tag off a Gmail message removes the keyword and the label of the same word; one left
+  behind would bring the tag back.
+- Deleting a tag queues one step per server folder: search the messages that carry it, also those
+  not fetched here yet, and take it off. Until that step is done the tag is not made again from
+  what the server still says. The label's own Gmail folder is left alone, so an archived message
+  does not drop out of the only folder it shows in. Mail is never removed.
+- Known limit: another device that already shows the tag keeps it on a message whose last tag it
+  was, until the tag is deleted there too.
 - Local tags travel through the offline queue like every other action.
 
 ## Sent copies

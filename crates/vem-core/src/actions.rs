@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Code, Result, VemError};
 use crate::imap::ops::Op;
-use crate::model::{Attachment, FolderRole, MailWarning, MessageDetail, MessageSummary, UndoToken, WarningKind, now};
+use crate::model::{AccountKind, Attachment, FolderRole, MailWarning, MessageDetail, MessageSummary, UndoToken, WarningKind, now};
 use crate::parse;
 use crate::sanitize;
 use crate::store::kv::UNDO_KEEP_SECS;
@@ -253,6 +253,24 @@ pub fn set_message_tag(store: &Store, keys: &[String], tag_id: &str, on: bool) -
     Ok(touched)
 }
 
+/// Take a tag off every message and forget it. The mail itself stays. Every folder on the server
+/// is told, also of messages not fetched here yet; otherwise the next sync brings the tag back.
+pub fn delete_tag(store: &Store, tag_id: &str) -> Result<Touched> {
+    let keyword = store.tag_keyword(tag_id)?;
+    let name = store.tags()?.into_iter().find(|t| t.id == tag_id).map(|t| t.name).unwrap_or_default();
+    let mut touched = Touched::new();
+    for a in store.accounts()? {
+        if a.kind != AccountKind::Local {
+            for f in store.folder_infos(&a.id)? {
+                store.push_op(&a.id, &Op::ClearTag { folder: f.id, keyword: keyword.clone(), name: name.clone() })?;
+            }
+        }
+        touched.insert(a.id);
+    }
+    store.delete_tag(tag_id)?;
+    Ok(touched)
+}
+
 pub fn contact_messages(store: &Store, contact_id: &str) -> Result<Vec<MessageSummary>> {
     let c = store.contact(contact_id)?;
     store.messages_from_addresses(&c.emails, 200)
@@ -424,6 +442,31 @@ mod tests {
         assert_eq!(ops.len(), 2);
         assert!(matches!(&ops[1].op, Op::Keyword { keyword, add: true, .. } if keyword.starts_with("$vem_")));
         assert!(set_read(&s, &[id.to_string()], true).unwrap().is_empty(), "no change, no op");
+    }
+
+    #[test]
+    fn deleting_a_tag_keeps_the_mail_and_tells_every_server_folder() {
+        let (_d, s, acc, inbox, trash, id) = setup();
+        let local = s.local_account("Oude mail").unwrap();
+        s.ensure_local_folder(&local.id, &[], Some(FolderRole::Inbox)).unwrap();
+        let tag = s.create_tag("Familie", "").unwrap();
+        set_message_tag(&s, &[id.to_string()], &tag.id, true).unwrap();
+        let touched = delete_tag(&s, &tag.id).unwrap();
+        assert!(touched.contains(&acc) && touched.contains(&local.id), "every list on screen is read again");
+        assert!(s.tags().unwrap().is_empty());
+        assert!(s.message(id).unwrap().summary.tag_ids.is_empty());
+        let cleared: Vec<i64> = s
+            .ops::<Op>(&acc)
+            .unwrap()
+            .into_iter()
+            .filter_map(|p| match p.op {
+                Op::ClearTag { folder, .. } => Some(folder),
+                _ => None,
+            })
+            .collect();
+        assert!(cleared.contains(&inbox) && cleared.contains(&trash), "{cleared:?}");
+        assert!(s.ops::<Op>(&local.id).unwrap().is_empty(), "no server behind old mail");
+        assert!(delete_tag(&s, &tag.id).is_err(), "an unknown tag is an error, not a silent success");
     }
 
     #[test]

@@ -14,6 +14,7 @@ import {
   type View,
 } from "./AppContext";
 import { sendShellTexts } from "./shellTexts";
+import { startPlace } from "./startPlace";
 import { useCoreEvents } from "./useCoreEvents";
 
 /** How long the "Ongedaan maken" bar stays (docs/screens.md: about ten seconds). */
@@ -21,13 +22,6 @@ export const UNDO_MS = 10_000;
 
 interface AppProviderProps {
   children: ReactNode;
-}
-
-function firstInbox(accounts: readonly Account[], folders: readonly Folder[]): MailLocation {
-  const mail = mailAccounts(accounts);
-  if (mail.length >= 2) return { kind: "folder", folderId: ALL_INBOXES_ID };
-  const inbox = folders.find((f) => f.role === "inbox" && f.accountId === mail[0]?.id);
-  return { kind: "folder", folderId: inbox?.id ?? ALL_INBOXES_ID };
 }
 
 export function AppProvider({ children }: AppProviderProps) {
@@ -99,7 +93,7 @@ export function AppProvider({ children }: AppProviderProps) {
         // sent its event to nobody; the core keeps it with the account. Live events win.
         const stored = Object.fromEntries(acc.flatMap((a) => (a.lastError ? [[a.id, a.lastError]] : [])));
         setSyncErrors((live) => ({ ...stored, ...live }));
-        setLocationState(firstInbox(acc, fol));
+        setLocationState(startPlace(acc, fol));
         setView(acc.length === 0 ? { kind: "setup" } : { kind: "mail" });
       } catch (e: unknown) {
         if (alive) showError(e);
@@ -116,7 +110,7 @@ export function AppProvider({ children }: AppProviderProps) {
   // to "Alle postvakken". Once its Postvak IN is known, go there, unless the user picked a place.
   useEffect(() => {
     if (locationPick > 0 || location.kind !== "folder" || location.folderId !== ALL_INBOXES_ID) return;
-    const best = firstInbox(accounts, folders);
+    const best = startPlace(accounts, folders);
     if (best.kind === "folder" && best.folderId !== ALL_INBOXES_ID) setLocationState(best);
   }, [accounts, folders, location, locationPick]);
 

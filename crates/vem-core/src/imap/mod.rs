@@ -2,6 +2,7 @@
 //! with the server (`sync`, following docs/sync.md).
 
 pub mod client;
+mod labels;
 pub mod ops;
 pub mod sync;
 pub mod utf7;

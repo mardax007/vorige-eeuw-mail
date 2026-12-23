@@ -421,3 +421,54 @@ async fn a_renumbered_folder_starts_over_once_and_then_goes_on() {
     assert_eq!(all.len(), TOTAL);
     assert!(kept.iter().all(|row| all.contains(row)), "the second break kept what was in");
 }
+
+/// A deleted tag leaves the server too, also from messages this device has not fetched yet;
+/// otherwise the next sync would bring it back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_deleted_tag_stays_away() {
+    if !server_up() {
+        return;
+    }
+    let folder = unique("Weg");
+    let (gone, stays) = (unique("Weg"), unique("Blijft"));
+    let mut raw = Imap::connect(&imap_cfg("jan@example.test", PASSWORD)).await.expect("connect");
+    raw.create_folder(&folder).await.unwrap();
+    for n in 0..2 {
+        raw.append(&folder, false, false, &message("oma@example.test", "jan@example.test", &format!("Bericht {n}"), "tekst")).await.unwrap();
+    }
+
+    let d = tempfile::tempdir().unwrap();
+    let s = Store::open(d.path()).unwrap();
+    let acc = s.add_account("Jan", "jan@example.test", AccountKind::Imap, None).unwrap();
+    sync_once(&s, &acc.id).await;
+    let rows = |store: &Store| {
+        let f = store.folders(Some(&acc.id)).unwrap().into_iter().find(|f| f.name == folder).expect("folder");
+        store.messages_in_folder(f.id.parse().unwrap(), 0, 10).unwrap()
+    };
+    let ids: Vec<String> = rows(&s).into_iter().map(|m| m.id).collect();
+    let tag = s.create_tag(&gone, "").unwrap();
+    let other = s.create_tag(&stays, "").unwrap();
+    vem_core::actions::set_message_tag(&s, &ids, &tag.id, true).unwrap();
+    vem_core::actions::set_message_tag(&s, &ids[..1], &other.id, true).unwrap();
+    sync_once(&s, &acc.id).await;
+
+    // A third message with the tag, put there by another device and not fetched here yet.
+    let keyword = s.tag_keyword(&tag.id).unwrap();
+    raw.append(&folder, false, false, &message("oma@example.test", "jan@example.test", "Bericht 2", "tekst")).await.unwrap();
+    raw.open(&folder, false).await.unwrap();
+    let all: Vec<u32> = raw.uids().await.unwrap().into_iter().collect();
+    raw.store(&all, true, &keyword).await.unwrap();
+
+    vem_core::actions::delete_tag(&s, &tag.id).unwrap();
+    for _ in 0..2 {
+        sync_once(&s, &acc.id).await;
+        assert!(!s.tags().unwrap().iter().any(|t| t.name == gone), "the deleted tag came back");
+    }
+    let left = rows(&s);
+    assert_eq!(left.len(), 3, "the messages themselves stay");
+    assert_eq!(left.iter().filter(|m| m.tag_ids == [other.id.clone()]).count(), 1, "another tag stays");
+    raw.open(&folder, true).await.unwrap();
+    let on_server = raw.fetch("1:*", false).await.unwrap();
+    assert!(on_server.iter().all(|m| !m.keywords.contains(&keyword)), "gone from the server too");
+    raw.logout().await;
+}
