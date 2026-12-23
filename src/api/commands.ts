@@ -16,6 +16,7 @@ import type {
   Draft,
   TextPhoto,
   Folder,
+  FoundAccount,
   ImportKind,
   ImportProgress,
   ImportSource,
@@ -53,6 +54,8 @@ export interface CommandMap {
   install_update: { args: NoArgs; result: void };
   set_shell_texts: { args: { texts: ShellTexts }; result: void };
   list_accounts: { args: NoArgs; result: Account[] };
+  /** Addresses other mail programs on this computer use, without the ones already added. */
+  find_mail_accounts: { args: NoArgs; result: FoundAccount[] };
   lookup_settings: { args: { email: string }; result: ServerSettings };
   add_account: {
     args: { displayName: string; email: string; password: string; settings: ServerSettings };

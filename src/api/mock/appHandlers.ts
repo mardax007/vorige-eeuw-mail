@@ -8,6 +8,7 @@ type AppCommands =
   | "update_offer"
   | "install_update"
   | "list_accounts"
+  | "find_mail_accounts"
   | "lookup_settings"
   | "add_account"
   | "set_shell_texts"
@@ -154,6 +155,10 @@ export function createAppHandlers(store: MockStore): Pick<CommandHandlers, AppCo
       ],
     }),
     list_accounts: () => store.get().accounts,
+    find_mail_accounts: () => {
+      const known = store.get().accounts.flatMap((a) => [a.email, ...(a.addresses ?? [])]);
+      return store.get().foundAccounts.filter((f) => !known.includes(f.email));
+    },
     lookup_settings: ({ email }) => settingsFor(email),
     add_account: ({ displayName, email, password }) => {
       if (password === WRONG_PASSWORD) throw loginRefused();

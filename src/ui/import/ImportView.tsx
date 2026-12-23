@@ -107,7 +107,11 @@ export function ImportView() {
     if (isPhone) return;
     api
       .findImportSources()
-      .then(setSources)
+      .then((found) => {
+        setSources(found);
+        // Only one place with old mail: that is the one, unless something was chosen meanwhile.
+        if (found.length === 1) setChoiceState((now) => now ?? { kind: "file", source: found[0] });
+      })
       .catch((e: unknown) => {
         setSources([]);
         showError(e);

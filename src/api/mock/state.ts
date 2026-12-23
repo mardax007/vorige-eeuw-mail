@@ -3,6 +3,8 @@ import type {
   Contact,
   Draft,
   Folder,
+  FoundAccount,
+  ImportSource,
   ListPlace,
   UnsubscribeWay,
   ImportProgress,
@@ -42,6 +44,9 @@ export interface MockList {
 
 export interface MockState {
   accounts: Account[];
+  /** What the mock finds on "this computer" (decision 40): addresses, and old mail. */
+  foundAccounts: FoundAccount[];
+  importSources: ImportSource[];
   lists: MockList[];
   /** Message id to list id. */
   messageLists: Record<string, string>;

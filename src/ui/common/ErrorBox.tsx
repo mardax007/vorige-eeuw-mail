@@ -6,12 +6,15 @@ interface ErrorBoxProps {
   error: VemError;
   /** Says Martijn hears of it; by default when the core queued a report about this error. */
   isReported?: boolean;
+  /** Other advice than the code's own, where that does not fit the screen. */
+  next?: string;
   onClose?: () => void;
 }
 
 /** The text "Kopiëren voor Martijn" puts on the clipboard: sentence, exact reply, code. */
-export function textForMartijn(error: VemError): string {
-  const { sentence, next } = errorText(error.code);
+export function textForMartijn(error: VemError, advice?: string): string {
+  const { sentence, next: usual } = errorText(error.code);
+  const next = advice ?? usual;
   const raw = error.serverReply ?? error.detail;
   const label = error.serverReply ? t("error.serverSaid") : t("error.details");
   const lines = [sentence, next];
@@ -37,10 +40,11 @@ export function CopyNoteText({ result, copiedText = t("error.copied") }: CopyNot
 }
 
 /** One error, as docs/errors.md says: what happened, what to do, the exact words, the code. */
-export function ErrorBox({ error, isReported = error.reported === true, onClose }: ErrorBoxProps) {
+export function ErrorBox({ error, isReported = error.reported === true, next: advice, onClose }: ErrorBoxProps) {
   const rawNote = useCopyNote();
   const martijnNote = useCopyNote();
-  const { sentence, next } = errorText(error.code);
+  const { sentence, next: usual } = errorText(error.code);
+  const next = advice ?? usual;
   const raw = error.serverReply ?? error.detail ?? null;
   const label = error.serverReply ? t("error.serverSaid") : t("error.details");
 
@@ -63,7 +67,7 @@ export function ErrorBox({ error, isReported = error.reported === true, onClose 
       <p className="error-code">{t("error.code", { code: error.code })}</p>
       {isReported && <p>{t("error.reported")}</p>}
       <div className="button-row">
-        <button type="button" onClick={() => void martijnNote.copy(textForMartijn(error))}>
+        <button type="button" onClick={() => void martijnNote.copy(textForMartijn(error, advice))}>
           {t("error.copyForMartijn")}
         </button>
         <CopyNoteText result={martijnNote.result} />

@@ -1,56 +1,77 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { isStoppedSignIn, toVemError } from "../../api/errors";
-import type { Account, ServerSettings, VemError } from "../../api/types";
+import type { Account, FoundAccount, ServerSettings, VemError } from "../../api/types";
 import { t } from "../../i18n";
 import { ErrorBox } from "../common/ErrorBox";
 import { useBackStep } from "../common/useBackStep";
 import { isEmail } from "../compose/address";
 import { oauthDonePage } from "../settings/signIn";
 import { useApp } from "../state/AppContext";
+import { addMailbox, refusedLogin, usernameFor, withUsername, type RefusedLogin } from "./addMailbox";
+import { AddressForm, type AddressProblem } from "./AddressForm";
+import { ConfirmHost } from "./ConfirmHost";
 import { CredentialsStep, type SignInRoute } from "./CredentialsStep";
+import { FoundAccounts } from "./FoundAccounts";
+import { SetupDone } from "./SetupDone";
+import { useFoundOnPc } from "./useFoundOnPc";
 
-/** address → (confirm a guessed host) → credentials → adding or waiting for the browser. */
-type Step = "address" | "looking" | "confirm" | "credentials" | "adding" | "waiting";
+/**
+ * address → (confirm a guessed host) → credentials → adding or waiting for the browser → done,
+ * when this computer has more to bring over.
+ */
+type Step = "address" | "looking" | "confirm" | "credentials" | "adding" | "waiting" | "done";
+
+/** The advice of a sending error is about a message in Postvak UIT; here there is none yet. */
+function adviceFor(error: VemError): string | undefined {
+  if (!error.code.startsWith("VEM-SMTP-")) return undefined;
+  return refusedLogin(error) ? t("setup.sendLoginNext") : t("setup.sendNext");
+}
 
 interface AccountSetupProps {
   isFirstRun: boolean;
 }
 
-/** A problem with the name or the address, shown under that field. */
-interface Problem {
-  field: "name" | "email";
-  text: string;
-}
-
-/** "Postvak toevoegen": name and address, then a password or the Google/Microsoft sign-in. */
-export function AccountSetup({ isFirstRun }: AccountSetupProps) {
+/**
+ * "Postvak toevoegen": an address found on this computer or a typed one, then a password or the
+ * Google/Microsoft sign-in.
+ */
+export function AccountSetup({ isFirstRun: isFirstRunNow }: AccountSetupProps) {
   const { reload, go, setLocation, appInfo } = useApp();
+  // Once the first mailbox is in, the app no longer counts as empty; this visit still is the first.
+  const [isFirstRun] = useState(isFirstRunNow);
+  const [hasAdded, setHasAdded] = useState(false);
+  const isWelcome = isFirstRun && !hasAdded;
+  const { addresses, oldMail, added } = useFoundOnPc(appInfo?.isPhone !== true, isFirstRun);
   const [name, setName] = useState("");
+  // Only what the user typed: a name from another program belongs to that one address.
+  const [typedName, setTypedName] = useState("");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<Step>("address");
   const [found, setFound] = useState<ServerSettings | null>(null);
   const [route, setRoute] = useState<SignInRoute>("password");
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<AddressProblem | null>(null);
+  const [isFromList, setIsFromList] = useState(false);
+  // After a refused login the user name is asked too: of that login, as it was tried.
+  const [refused, setRefused] = useState<{ login: RefusedLogin; username: string } | null>(null);
   const [error, setError] = useState<VemError | null>(null);
   const isStopping = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
-  const confirmTitleRef = useRef<HTMLHeadingElement>(null);
+  const isAtStart = step === "address" || step === "looking";
+  const hasFound = addresses !== null && addresses.length > 0;
 
   // A failure is said at the top; on a small screen the top may be out of view after pressing.
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [error]);
 
-  useEffect(() => {
-    if (step === "confirm") confirmTitleRef.current?.focus();
-  }, [step]);
-
   // Android's back key: from the first step back to Instellingen (as Annuleren), from a later
   // step back to the first. Not on the very first start, where there is nothing to go back to.
-  useBackStep(!isFirstRun || step !== "address", () => {
+  const leave = () => go({ kind: hasAdded ? "mail" : "settings" });
+  useBackStep(!isWelcome || step !== "address", () => {
     if (step === "looking" || step === "adding" || step === "waiting") return;
-    if (step === "address") go({ kind: "settings" });
+    if (step === "done") go({ kind: "mail" });
+    else if (step === "address") leave();
     else back();
   }, 1);
 
@@ -59,7 +80,11 @@ export function AccountSetup({ isFirstRun }: AccountSetupProps) {
     const folders = await api.listFolders(account.id);
     const inbox = folders.find((f) => f.role === "inbox");
     if (inbox) setLocation({ kind: "folder", folderId: inbox.id });
-    go({ kind: "mail" });
+    setHasAdded(true);
+    setTypedName("");
+    const left = await added(account.email);
+    if (left.addresses.length > 0 || left.oldMail.length > 0) setStep("done");
+    else go({ kind: "mail" });
   };
 
   const run = async (busy: Step, add: () => Promise<Account>) => {
@@ -74,6 +99,16 @@ export function AccountSetup({ isFirstRun }: AccountSetupProps) {
       if (!isStopping.current && !isStoppedSignIn(err)) setError(err);
       setStep("credentials");
     }
+  };
+
+  const addWithPassword = async (settings: ServerSettings, password: string): Promise<Account> => {
+    const box = { name: name.trim(), email: email.trim(), password };
+    const result = await addMailbox(box, settings, refused === null);
+    if ("account" in result) return result.account;
+    const login = refusedLogin(result.error);
+    setFound(result.settings);
+    if (login) setRefused({ login, username: usernameFor(result.settings, login) });
+    throw result.error;
   };
 
   const stopSignIn = async () => {
@@ -99,20 +134,41 @@ export function AccountSetup({ isFirstRun }: AccountSetupProps) {
     setStep("credentials");
   };
 
-  const showProblem = (next: Problem) => {
+  const showProblem = (next: AddressProblem) => {
     setProblem(next);
     requestAnimationFrame(() => document.getElementById(next.field === "name" ? "setup-name" : "setup-email")?.focus());
   };
 
-  const handleLookup = async () => {
+  const handleLookup = () => {
     setProblem(null);
     setError(null);
+    setIsFromList(false);
     if (name.trim() === "") return showProblem({ field: "name", text: t("setup.missingName") });
     if (email.trim() === "") return showProblem({ field: "email", text: t("setup.missingEmail") });
     if (!isEmail(email.trim())) return showProblem({ field: "email", text: t("setup.badEmail") });
+    void lookup(email.trim());
+  };
+
+  /** "Toevoegen" at a found address. The name is only asked when the other program has none. */
+  const handleFound = (account: FoundAccount) => {
+    setProblem(null);
+    setError(null);
+    setEmail(account.email);
+    const known = account.name?.trim() || typedName.trim();
+    setName(known);
+    if (known === "") {
+      setStep("address");
+      return showProblem({ field: "name", text: t("setup.missingName") });
+    }
+    setIsFromList(true);
+    void lookup(account.email);
+  };
+
+  const lookup = async (address: string) => {
+    setRefused(null);
     setStep("looking");
     try {
-      const settings = await api.lookupSettings(email.trim());
+      const settings = await api.lookupSettings(address);
       setFound(settings);
       if (settings.needsConfirmation) setStep("confirm");
       else await toCredentials(settings);
@@ -124,92 +180,74 @@ export function AccountSetup({ isFirstRun }: AccountSetupProps) {
 
   const back = () => {
     setError(null);
+    setName(typedName);
     setStep("address");
   };
 
+  if (step === "done") {
+    return (
+      <section className="page setup">
+        <SetupDone
+          email={email.trim()}
+          found={addresses ?? []}
+          oldMail={oldMail}
+          onAdd={handleFound}
+          onOldMail={() => go({ kind: "import" })}
+          onMail={() => go({ kind: "mail" })}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="page setup">
-      {isFirstRun ? (
+      {isWelcome ? (
         <>
           <h2>{t("setup.welcome")}</h2>
-          <p>{t("setup.welcomeText")}</p>
+          {isAtStart && !hasFound && <p>{t("setup.welcomeText")}</p>}
         </>
       ) : (
         <h2>{t("setup.title")}</h2>
       )}
-      <div ref={errorRef}>{error && <ErrorBox error={error} onClose={() => setError(null)} />}</div>
+      <div ref={errorRef}>{error && <ErrorBox error={error} next={adviceFor(error)} onClose={() => setError(null)} />}</div>
 
-      {(step === "address" || step === "looking") && (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleLookup();
-          }}
-        >
-          <div className="form-row">
-            <label htmlFor="setup-name">{t("setup.name")}</label>
-            <input
-              id="setup-name"
-              autoComplete="name"
-              autoCapitalize="words"
-              enterKeyHint="next"
-              value={name}
-              aria-invalid={problem?.field === "name" || undefined}
-              aria-describedby={problem?.field === "name" ? "setup-name-problem setup-name-hint" : "setup-name-hint"}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (problem?.field === "name") setProblem(null);
-              }}
-            />
-            <span className="hint" id="setup-name-hint">{t("setup.nameHint")}</span>
-            {problem?.field === "name" && (
-              <p className="form-problem" id="setup-name-problem" role="alert">{problem.text}</p>
-            )}
-          </div>
-          <div className="form-row">
-            <label htmlFor="setup-email">{t("setup.email")}</label>
-            <input
-              id="setup-email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="go"
-              value={email}
-              aria-invalid={problem?.field === "email" || undefined}
-              aria-describedby={problem?.field === "email" ? "setup-email-problem" : undefined}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (problem?.field === "email") setProblem(null);
-              }}
-            />
-            {problem?.field === "email" && (
-              <p className="form-problem" id="setup-email-problem" role="alert">{problem.text}</p>
-            )}
-          </div>
-          <div className="button-row">
-            <button type="submit" className="primary" disabled={step === "looking"}>{t("setup.next")}</button>
-            {!isFirstRun && (
-              <button type="button" onClick={() => go({ kind: "settings" })}>{t("setup.cancel")}</button>
-            )}
-          </div>
-          {step === "looking" && <p role="status">{t("setup.looking")}</p>}
-        </form>
+      {isAtStart && (
+        <>
+          {addresses === null && <p role="status">{t("setup.foundSearching")}</p>}
+          {hasFound && (
+            <>
+              <h3>{t("setup.foundTitle")}</h3>
+              <p>{t("setup.foundText")}</p>
+              <FoundAccounts accounts={addresses} isBusy={step === "looking"} onAdd={handleFound} />
+              {step === "looking" && isFromList && <p role="status">{t("setup.looking")}</p>}
+              <h3>{t("setup.otherAddress")}</h3>
+            </>
+          )}
+          <AddressForm
+            name={name}
+            email={email}
+            problem={problem}
+            isBusy={step === "looking"}
+            isLooking={step === "looking" && !isFromList}
+            isMain={!hasFound}
+            onName={(value) => {
+              setName(value);
+              setTypedName(value);
+              if (problem?.field === "name") setProblem(null);
+            }}
+            onEmail={(value) => {
+              setEmail(value);
+              if (problem?.field === "email") setProblem(null);
+            }}
+            onSubmit={handleLookup}
+            cancelLabel={hasAdded ? t("setup.toMail") : t("setup.cancel")}
+            onCancel={isWelcome ? undefined : leave}
+          />
+        </>
       )}
 
       {step === "confirm" && found && (
-        <div className="confirm-host" role="group" aria-labelledby="confirm-host-title">
-          <h3 id="confirm-host-title" ref={confirmTitleRef} tabIndex={-1}>{t("setup.confirmTitle")}</h3>
-          <p>{t("setup.confirmText", { host: found.imapHost })}</p>
-          {/* The password would go to a server nobody looked up: the safe answer comes first. */}
-          <div className="button-row">
-            <button type="button" onClick={back}>{t("setup.confirmNo")}</button>
-            <button type="button" onClick={() => void toCredentials(found)}>{t("setup.confirmYes")}</button>
-          </div>
-        </div>
+        <ConfirmHost settings={found} onNo={back} onYes={() => void toCredentials(found)} />
       )}
 
       {(step === "credentials" || step === "adding" || step === "waiting") && found && (
@@ -224,9 +262,12 @@ export function AccountSetup({ isFirstRun }: AccountSetupProps) {
             isWaitingForBrowser={step === "waiting"}
             onBack={back}
             onStop={() => void stopSignIn()}
-            onPassword={(password) =>
-              void run("adding", () => api.addAccount(name.trim(), email.trim(), password, found))
-            }
+            username={refused?.username ?? null}
+            onUsername={(username) => setRefused((now) => now && { ...now, username })}
+            onPassword={(password) => {
+              const settings = refused ? withUsername(found, refused.login, refused.username.trim()) : found;
+              void run("adding", () => addWithPassword(settings, password));
+            }}
             onOAuth={() =>
               void run("waiting", () =>
                 api.addAccountOAuth(name.trim(), email.trim(), found, oauthDonePage(appInfo?.isPhone ?? false)),

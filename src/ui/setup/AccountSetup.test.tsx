@@ -7,7 +7,7 @@ import { resetMockBackend } from "../../api/mock";
 import { createSampleState } from "../../api/mock/data";
 
 beforeEach(() => {
-  resetMockBackend({ ...createSampleState(), accounts: [], folders: [], messages: [] });
+  resetMockBackend({ ...createSampleState(), accounts: [], folders: [], messages: [], foundAccounts: [], importSources: [] });
 });
 
 afterEach(() => vi.restoreAllMocks());

@@ -99,22 +99,7 @@ function startJob(store: MockStore, run: ImportRun): string {
 
 export function createImportHandlers(store: MockStore): Pick<CommandHandlers, ImportCommands> {
   return {
-    find_import_sources: () => [
-      {
-        kind: "pst",
-        path: "C:\\Users\\Ria\\Documents\\Outlook-bestanden\\Outlook.pst",
-        size: 1_288_490_188,
-        label: "Outlook.pst",
-      },
-      {
-        kind: "pst",
-        path: "C:\Users\Ria\Documents\Outlook-bestanden\Archief 2012.pst",
-        size: 734_003_200,
-        label: "Archief 2012.pst",
-        protected: true,
-      },
-      { kind: "wlm", path: "C:\\Users\\Ria\\AppData\\Local\\Microsoft\\Windows Live Mail", size: null, label: "Windows Live Mail" },
-    ],
+    find_import_sources: () => store.get().importSources,
     import_contacts_file: () => {
       const known = store.get().contacts.some((c) => c.emails.includes("kees.jansen@voorbeeld.nl"));
       store.set((s) => ({

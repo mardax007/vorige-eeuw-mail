@@ -83,6 +83,7 @@ export const api = {
   installUpdate: () => call("install_update", undefined),
   setShellTexts: (texts: ShellTexts) => call("set_shell_texts", { texts }),
   listAccounts: () => call("list_accounts", undefined),
+  findMailAccounts: () => call("find_mail_accounts", undefined),
   lookupSettings: (email: string) => call("lookup_settings", { email }),
   addAccount: (displayName: string, email: string, password: string, settings: ServerSettings) =>
     call("add_account", { displayName, email, password, settings }),

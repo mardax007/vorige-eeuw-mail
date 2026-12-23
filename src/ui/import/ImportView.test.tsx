@@ -170,3 +170,20 @@ describe("on a phone", () => {
     expect(screen.getByLabelText("Op deze telefoon")).toBeTruthy();
   });
 });
+
+describe("one place with old mail", () => {
+  it("is chosen at once, so Ophalen is the only press left", async () => {
+    const state = createSampleState();
+    resetMockBackend({ ...state, importSources: state.importSources.slice(0, 1) });
+    await openImport();
+    expect(await screen.findByText("Gekozen: Outlook.pst")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Ophalen" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("is never chosen for the user when there are more", async () => {
+    resetMockBackend(createSampleState());
+    await openImport();
+    await screen.findByText(/^Archief 2012\.pst/);
+    expect(screen.queryByText(/^Gekozen:/)).toBeNull();
+  });
+});

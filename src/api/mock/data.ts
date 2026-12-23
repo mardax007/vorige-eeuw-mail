@@ -1,6 +1,6 @@
 // Made-up Dutch sample data for the mock backend. No real people or addresses.
 
-import type { Account, Contact, Invite, MailWarning, MessageDetail, Settings, Tag } from "../types";
+import type { Account, Contact, FoundAccount, ImportSource, Invite, MailWarning, MessageDetail, Settings, Tag } from "../types";
 import type { MockFolder, MockList, MockState } from "./state";
 
 const SOLCON = "acc-solcon";
@@ -215,9 +215,23 @@ const sampleLists: MockList[] = [
   { id: "l-kerk", accountId: SOLCON, name: "Kerkblad De Brug", sender: "redactie@debrug-voorbeeld.nl", place: "inbox", muted: false, deleteNew: false, unsubscribe: "web", unsubscribedAt: null },
 ];
 
+/** What "this computer" holds: two addresses to take over and three places with old mail. */
+const sampleFoundAccounts: FoundAccount[] = [
+  { email: "ria.jansen@solcon.nl", name: "Ria Jansen", program: "outlook" },
+  { email: "kees@solcon.nl", name: null, program: "liveMail" },
+];
+
+const sampleImportSources: ImportSource[] = [
+  { kind: "pst", path: "C:\\Users\\Ria\\Documents\\Outlook-bestanden\\Outlook.pst", size: 1_288_490_188, label: "Outlook.pst" },
+  { kind: "pst", path: "C:\\Users\\Ria\\Documents\\Outlook-bestanden\\Archief 2012.pst", size: 734_003_200, label: "Archief 2012.pst", protected: true },
+  { kind: "wlm", path: "C:\\Users\\Ria\\AppData\\Local\\Microsoft\\Windows Live Mail", size: null, label: "Windows Live Mail" },
+];
+
 export function createSampleState(now: number = Date.now()): MockState {
   return {
     accounts: structuredClone(sampleAccounts),
+    foundAccounts: structuredClone(sampleFoundAccounts),
+    importSources: structuredClone(sampleImportSources),
     folders: structuredClone(sampleFolders),
     messages: rows.map((r, i) => toMessage(r, i, now)),
     lists: structuredClone(sampleLists),

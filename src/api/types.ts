@@ -270,11 +270,27 @@ export interface ServerSettings {
   smtpPort: number;
   smtpTls: "tls" | "starttls";
   username: string;
-  /** Where the settings came from: "table", "autoconfig", "ispdb", "mx", "srv", "guess", "manual". */
+  /** The user name for sending, when it differs from the one for receiving. */
+  smtpUsername?: string | null;
+  /**
+   * Where the settings came from: "table", "autoconfig", "ispdb", "pc" (another mail program on
+   * this computer), "mx", "srv", "guess", "manual".
+   */
   source: string;
   /** True when the host is a guess outside the user's domain and the user must confirm it. */
   needsConfirmation: boolean;
   signIn: "password" | "google" | "microsoft";
+}
+
+/** A mail program on this computer that already uses an address (decision 40). */
+export type MailProgram = "outlook" | "newOutlook" | "liveMail" | "windowsMail" | "outlookExpress";
+
+/** An address another mail program on this computer uses and this app does not have yet. */
+export interface FoundAccount {
+  email: string;
+  /** The user's name as that program has it, when it has one. */
+  name?: string | null;
+  program: MailProgram;
 }
 
 /** The look of the screens (decision 36): light, dark, or as the device is set. */

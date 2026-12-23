@@ -76,6 +76,16 @@ fn list_accounts(state: State<'_, AppState>) -> R<Vec<Account>> {
     state.engine.store.accounts()
 }
 
+/// The e-mail addresses other mail programs on this PC use and this app does not have yet
+/// (decision 40). Reading the registry and files takes a moment, so it runs beside the screens.
+#[tauri::command]
+async fn find_mail_accounts(state: State<'_, AppState>) -> R<Vec<vem_core::pcscan::FoundAccount>> {
+    let known: Vec<String> = state.engine.store.accounts()?.iter().flat_map(|a| a.sender_addresses()).collect();
+    tauri::async_runtime::spawn_blocking(move || vem_core::pcscan::accounts(&known))
+        .await
+        .map_err(|e| app_error(e.to_string()))
+}
+
 #[tauri::command]
 async fn lookup_settings(email: String) -> R<ServerSettings> {
     let mut s = lookup::lookup(&email).await?;
@@ -668,9 +678,10 @@ fn pick_folder(_d: tauri_plugin_dialog::FileDialogBuilder<tauri::Wry>) -> Option
 
 // ---- import and export -------------------------------------------------------------
 
+/// Walks through folders that can hold years of mail, so it runs beside the screens.
 #[tauri::command]
-fn find_import_sources() -> R<Vec<ImportSource>> {
-    Ok(import::find_sources())
+async fn find_import_sources() -> R<Vec<ImportSource>> {
+    tauri::async_runtime::spawn_blocking(import::find_sources).await.map_err(|e| app_error(e.to_string()))
 }
 
 #[tauri::command]
@@ -990,6 +1001,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         crate::updates::install_update,
         set_shell_texts,
         list_accounts,
+        find_mail_accounts,
         lookup_settings,
         add_account,
         add_account_oauth,
