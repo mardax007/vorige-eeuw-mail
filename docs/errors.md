@@ -124,19 +124,19 @@ The screen labels are "De server zei" and, when no server was involved, "Details
 | `VEM-IMAP-TLS-01` | De beveiligde verbinding met uw postvak is niet gelukt. | Probeer het straks opnieuw. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |
 | `VEM-IMAP-TLS-02` | Uw postvak biedt geen beveiligde verbinding aan, dus het programma is gestopt om uw wachtwoord te beschermen. | Vraag het aan Martijn. | phases 1-4 |
 | `VEM-IMAP-LOGIN-01` | Inloggen bij uw postvak is niet gelukt. | Controleer het wachtwoord en probeer het opnieuw. Hebt u het bij uw provider veranderd, gebruik dan het nieuwe. | phases 1-4 |
-| `VEM-IMAP-LOGIN-02` | Uw provider laat dit programma niet binnen met het gewone wachtwoord. | Gebruik Inloggen met Google, of vraag Martijn om een app-wachtwoord te maken. | phases 1-4 |
+| `VEM-IMAP-LOGIN-02` | Uw provider laat dit programma niet binnen met het gewone wachtwoord. | Kies Inloggen met Google als u die knop ziet. Maak anders bij uw provider een app-wachtwoord en typ dat in. | phases 1-4 |
 | `VEM-IMAP-CMD-01` | Uw postvak weigerde wat het programma vroeg. | Probeer het nog eens. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |
 | `VEM-IMAP-CMD-02` | De verbinding met uw postvak werd verbroken. | U hoeft niets te doen; het programma probeert het vanzelf opnieuw. | phases 1-4 |
 | `VEM-SMTP-FIND-01` | De computer die uw mail verstuurt is niet gevonden. | Controleer of uw internet werkt. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
 | `VEM-SMTP-CONNECT-01` | Er kon geen verbinding gemaakt worden om uw mail te versturen. | Controleer of uw internet werkt. Het bericht blijft in Postvak UIT staan en gaat later. | phases 1-4 |
 | `VEM-SMTP-TLS-01` | De beveiligde verbinding om uw mail te versturen is niet gelukt. | Probeer het straks opnieuw. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
 | `VEM-SMTP-TLS-02` | Uw provider biedt geen beveiligde verbinding om te versturen, dus het programma is gestopt om uw wachtwoord te beschermen. | Vraag het aan Martijn. Het bericht blijft in Postvak UIT staan. | phases 1-4 |
-| `VEM-SMTP-LOGIN-01` | Inloggen om mail te versturen is niet gelukt. | Controleer het wachtwoord van dit postvak bij Instellingen. Het bericht blijft in Postvak UIT staan. (While a mailbox is being added every `VEM-SMTP` code has other advice, since there is no message yet: `setup.sendLoginNext`, `setup.sendNext`.) | phases 1-4 |
+| `VEM-SMTP-LOGIN-01` | Inloggen om mail te versturen is niet gelukt. | Druk bij de mappen op het tandwiel naast dit postvak en controleer het wachtwoord. Het bericht blijft in Postvak UIT staan. (While a mailbox is being added every `VEM-SMTP` code has other advice, since there is no message yet: `setup.sendLoginNext`, `setup.sendNext`.) | phases 1-4 |
 | `VEM-SMTP-CMD-01` | Een van de adressen werd geweigerd. | Controleer het adres van de ontvanger, haal het bericht terug en verstuur het opnieuw. | phases 1-4 |
 | `VEM-SMTP-CMD-02` | Het bericht is te groot om te versturen. | Haal een bijlage weg, of zet een vinkje bij Foto's kleiner maken, en verstuur het opnieuw. | phases 1-4 |
 | `VEM-SMTP-CMD-03` | Uw provider wilde het bericht niet versturen. | Probeer het straks opnieuw. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |
 | `VEM-AUTH-LOGIN-01` | Inloggen met Google of Microsoft is niet afgemaakt. | Probeer het opnieuw en maak het inloggen in het venster helemaal af. | phases 1-4 |
-| `VEM-AUTH-LOGIN-02` | Uw inlog is verlopen. | Log opnieuw in bij Instellingen, bij dit postvak. | phases 1-4 |
+| `VEM-AUTH-LOGIN-02` | Uw inlog is verlopen. | Druk bij de mappen op het tandwiel naast dit postvak en dan op Opnieuw inloggen. | phases 1-4 |
 | `VEM-IMPORT-READ-01` | Het bestand met oude mail kan niet gelezen worden. | Kies het bestand opnieuw. Lukt het niet, vraag het dan aan Martijn. | phases 1-4 |
 | `VEM-IMPORT-READ-02` | Het bestand met oude mail is nog in gebruik. | Sluit Outlook en probeer het opnieuw. | phases 1-4 |
 | `VEM-IMPORT-READ-03` | Dit soort bestand kent het programma niet. | Kies een ander bestand, of vraag het aan Martijn. | phases 1-4 |
@@ -158,7 +158,7 @@ The screen labels are "De server zei" and, when no server was involved, "Details
 | `VEM-AGENT-OFF-01` | De toegang voor een AI-agent staat uit. | Zet "Agent-toegang" aan onder Instellingen > Geavanceerd en kies minstens één adres. | phase 5 (decision 38) |
 | `VEM-AGENT-DENY-01` | De agent mag dit niet met dit adres. | Zet onder Instellingen > Geavanceerd "Concepten maken" of "Versturen" aan voor dit adres, als dat de bedoeling is. | phase 5 (decision 38) |
 | `VEM-AGENT-FIND-01` | Dit bericht is er niet voor de agent. | Het bericht bestaat niet, of hoort bij een adres dat de agent niet mag zien. | phase 5 (decision 38) |
-| `VEM-AGENT-SET-01` | Dit adres is niet van een van uw postvakken. | Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > "Andere adressen in dit postvak". | phase 5 (decision 38) |
+| `VEM-AGENT-SET-01` | Dit adres is niet van een van uw postvakken. | Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe met het tandwiel naast dat postvak, bij "Andere adressen in dit postvak". | phase 5 (decision 38) |
 | `VEM-LIST-UNSUB-01` | De afzender heeft de afmelding niet aangenomen. | Open de nieuwsbrief en kies daarin Afmelden (meestal helemaal onderaan). Lukt dat niet, zet de nieuwsbrief dan op Stil of kies Alles verwijderen. | phase 5 (decision 39) |
 | `VEM-LIST-UNSUB-02` | De website van de afzender was niet te bereiken voor de afmelding. | Kijk of de computer internet heeft en probeer het later nog eens. U kunt ook de nieuwsbrief openen en daarin Afmelden kiezen. | phase 5 (decision 39) |
 | `VEM-REPORT-CMD-01` | Uw bericht aan Martijn kon niet verstuurd worden. | Probeer het straks opnieuw. | phases 1-4 |

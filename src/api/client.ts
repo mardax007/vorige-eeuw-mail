@@ -140,6 +140,7 @@ export const api = {
     call("set_message_tags", { messageIds, tagId, on }),
   listTagMessages: (tagId: string) => call("list_tag_messages", { tagId }),
 
+  openGoogleAppPasswords: () => call("open_google_app_passwords", undefined),
   listContacts: (query: string) => call("list_contacts", { query }),
   saveContact: (contact: Contact) => call("save_contact", { contact }),
   deleteContact: (contactId: string) => call("delete_contact", { contactId }),
@@ -186,6 +187,7 @@ export const api = {
   phoneAppCode: () => call("phone_app_code", undefined),
   phonePaired: () => call("phone_paired", undefined),
   phoneLastCopy: () => call("phone_last_copy", undefined),
+  readPairCode: (text: string) => call("read_pair_code", { text }),
   pairWithCode: (text: string) => call("pair_with_code", { text }),
   unpairPhone: () => call("unpair_phone", undefined),
   quitApp: () => call("quit_app", undefined),

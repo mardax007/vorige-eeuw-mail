@@ -29,11 +29,18 @@ type AppCommands =
   | "phone_app_code"
   | "phone_paired"
   | "phone_last_copy"
+  | "read_pair_code"
   | "pair_with_code"
   | "unpair_phone"
   | "quit_app";
 
 /** A made-up QR-like picture; the real one comes from the core. */
+/** The mailboxes the mock PC's code names. */
+const PC_ADDRESSES = [
+  { name: "Jan de Vries", email: "jan@solcon.nl" },
+  { name: "Jan de Vries", email: "jan@xs4all.nl" },
+];
+
 const SAMPLE_QR =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" shape-rendering="crispEdges">' +
   '<rect width="21" height="21" fill="#fff"/>' +
@@ -235,6 +242,11 @@ export function createAppHandlers(store: MockStore): Pick<CommandHandlers, AppCo
     },
     phone_app_code: () => ({ qrSvg: SAMPLE_QR }),
     // The phone side: anything that is not JSON is not our code.
+    read_pair_code: ({ text }) => {
+      if (!text.trim().startsWith("{")) throw mockError("VEM-PAIR-READ-01");
+      const here = new Set(store.get().accounts.map((a) => a.email.toLowerCase()));
+      return { account: PC_ADDRESSES[0].email, addresses: PC_ADDRESSES.filter((a) => !here.has(a.email)) };
+    },
     pair_with_code: ({ text }) => {
       if (!text.trim().startsWith("{")) throw mockError("VEM-PAIR-READ-01");
       store.set((s) => ({ ...s, phonePaired: true }));

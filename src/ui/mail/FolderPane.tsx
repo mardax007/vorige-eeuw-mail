@@ -65,6 +65,8 @@ function isAt(location: MailLocation, folderId: string): boolean {
 
 interface FolderGroupProps {
   title: string;
+  /** The mailbox whose settings the gear opens; absent for old mail, which has none. */
+  settingsOf?: string;
   folders: Folder[];
   /** The mailbox's other folders, behind its own "Meer mappen". */
   more?: Folder[];
@@ -78,7 +80,7 @@ interface FolderGroupProps {
  * One mailbox: its main folders, then "Meer mappen (n)", which opens the rest right below, in the
  * same group. The button keeps its words; the arrow and aria-expanded say whether it is open.
  */
-function FolderGroup({ title, folders, more = [], domains = [], lists }: FolderGroupProps) {
+function FolderGroup({ title, settingsOf, folders, more = [], domains = [], lists }: FolderGroupProps) {
   const { location, setLocation, go } = useApp();
   const isInMore = more.some((f) => isAt(location, f.id));
   const [isOpen, setIsOpen] = useState(isInMore);
@@ -86,7 +88,8 @@ function FolderGroup({ title, folders, more = [], domains = [], lists }: FolderG
     // The open folder is always visible in the pane.
     if (isInMore) setIsOpen(true);
   }, [isInMore]);
-  if (folders.length === 0 && more.length === 0) return null;
+  // A mailbox that cannot sign in yet has no folders, and needs its gear the most.
+  if (folders.length === 0 && more.length === 0 && !settingsOf) return null;
   const listsButton = lists && (
               <FolderButton
                 label={t("lists.place")}
@@ -116,7 +119,20 @@ function FolderGroup({ title, folders, more = [], domains = [], lists }: FolderG
   );
   return (
     <div className="folder-group">
-      <h3>{title}</h3>
+      <div className="folder-group-head">
+        <h3>{title}</h3>
+        {settingsOf && (
+          <button
+            type="button"
+            className="quiet gear-button"
+            aria-label={t("settings.accountTitle", { account: title })}
+            title={t("settings.accountTitle", { account: title })}
+            onClick={() => go({ kind: "account", accountId: settingsOf })}
+          >
+            <Icon name="settings" />
+          </button>
+        )}
+      </div>
       <ul>
         {folders.map((f) => (
           <Fragment key={f.id}>
@@ -239,6 +255,7 @@ export function FolderPane() {
         <FolderGroup
           key={a.id}
           title={a.displayName}
+          settingsOf={a.id}
           folders={mainFolders(folders, a.id)}
           more={otherFolders(folders, a.id).filter((f) => !listFolders.has(f.id))}
           domains={domains.filter((d) => d.accountId === a.id)}

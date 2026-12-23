@@ -28,6 +28,7 @@ import type {
   MessageDetail,
   MessageSummary,
   OriginalCopy,
+  PairOffer,
   OutboxItem,
   PairInfo,
   SearchHit,
@@ -94,6 +95,8 @@ export interface CommandMap {
   set_list_delete_new: { args: { listId: string; on: boolean }; result: void };
   unsubscribe_list: { args: { listId: string }; result: Unsubscribed };
   /** Opens the list's own unsubscribe page in the browser (the address comes from its headers). */
+  /** Google's own page to make an app password, in the browser. */
+  open_google_app_passwords: { args: NoArgs; result: void };
   open_unsubscribe_page: { args: { listId: string }; result: void };
 
   list_folders: { args: { accountId: string | null }; result: Folder[] };
@@ -175,6 +178,8 @@ export interface CommandMap {
   phone_paired: { args: NoArgs; result: boolean };
   /** When the paired phone last had all mail kept on this PC; null before the first copy. */
   phone_last_copy: { args: NoArgs; result: LastCopy | null };
+  /** Which mailboxes the PC's code names; keeps nothing. */
+  read_pair_code: { args: { text: string }; result: PairOffer };
   pair_with_code: { args: { text: string }; result: void };
   unpair_phone: { args: NoArgs; result: void };
   quit_app: { args: NoArgs; result: void };

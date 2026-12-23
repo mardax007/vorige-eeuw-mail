@@ -10,6 +10,7 @@ type ComposeCommands =
   | "send_message"
   | "cancel_send"
   | "list_outbox"
+  | "open_google_app_passwords"
   | "pick_attachments"
   | "attachment_info"
   | "send_size_limit"
@@ -171,6 +172,7 @@ export function createComposeHandlers(store: MockStore): Pick<CommandHandlers, C
     list_outbox: () => store.get().outbox.map((o) => o.item),
     pick_text_photo: () => ({ dataUrl: SAMPLE_PHOTO }),
     paste_text_photo: ({ data }) => ({ dataUrl: data === "" ? null : SAMPLE_PHOTO }),
+    open_google_app_passwords: () => undefined,
     pick_attachments: ({ photos }) => [photos ? "/tmp/IMG_0412.jpg" : "C:\\Users\\Ria\\Pictures\\Kleinkinderen.jpg"],
     attachment_info: ({ paths }) => paths.map(mockFile),
     send_size_limit: () => MOCK_SEND_LIMIT,

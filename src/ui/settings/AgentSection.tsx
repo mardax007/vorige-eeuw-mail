@@ -32,7 +32,7 @@ export function withRights(list: AgentAddress[], email: string, r: Rights): Agen
  * Help, and only on the PC.
  */
 export function AgentSection() {
-  const { showError, accounts, reload } = useApp();
+  const { showError, accounts, reload, updateSettings } = useApp();
   const [state, setState] = useState<AgentState | null>(null);
   const [actions, setActions] = useState<AgentAction[]>([]);
   const configNote = useCopyNote();
@@ -78,6 +78,14 @@ export function AgentSection() {
   return (
     <>
       <h3>{t("agent.title")}</h3>
+      <div className="button-row">
+        <button type="button" aria-describedby="agent-hide-hint" onClick={() => void updateSettings({ advanced: false })}>
+          {t("agent.hide")}
+        </button>
+      </div>
+      <p className="hint" id="agent-hide-hint">
+        {settings.enabled ? t("agent.hideHintOn") : t("agent.hideHint")}
+      </p>
       <h4>{t("agent.access")}</h4>
       <p className="hint" id="agent-intro">
         {t("agent.intro")}

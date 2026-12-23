@@ -1,4 +1,4 @@
-import type { FoundAccount, MailProgram } from "../../api/types";
+import type { MailProgram } from "../../api/types";
 import { t, type MessageKey } from "../../i18n";
 
 const PROGRAM_NAMES: Record<MailProgram, MessageKey> = {
@@ -9,13 +9,20 @@ const PROGRAM_NAMES: Record<MailProgram, MessageKey> = {
   outlookExpress: "setup.program.outlookExpress",
 };
 
-interface FoundAccountsProps {
-  accounts: readonly FoundAccount[];
-  isBusy: boolean;
-  onAdd: (account: FoundAccount) => void;
+/** An address to add with one press: from a mail program on this PC, or from the PC's code. */
+export interface OfferedAccount {
+  email: string;
+  name?: string | null;
+  program?: MailProgram;
 }
 
-/** The addresses other mail programs on this PC use, each with one button to add it here. */
+interface FoundAccountsProps {
+  accounts: readonly OfferedAccount[];
+  isBusy: boolean;
+  onAdd: (account: OfferedAccount) => void;
+}
+
+/** The addresses that are known already, each with one button to add it here. */
 export function FoundAccounts({ accounts, isBusy, onAdd }: FoundAccountsProps) {
   return (
     <ul className="plain-list found-accounts">
@@ -23,7 +30,7 @@ export function FoundAccounts({ accounts, isBusy, onAdd }: FoundAccountsProps) {
         <li key={a.email}>
           <span className="found-address">
             <strong>{a.email}</strong>
-            <span className="hint">{t("setup.foundIn", { program: t(PROGRAM_NAMES[a.program]) })}</span>
+            {a.program && <span className="hint">{t("setup.foundIn", { program: t(PROGRAM_NAMES[a.program]) })}</span>}
           </span>
           <button
             type="button"

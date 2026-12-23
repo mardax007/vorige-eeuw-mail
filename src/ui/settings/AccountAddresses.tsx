@@ -52,7 +52,7 @@ export function AccountAddresses({ account }: AccountAddressesProps) {
 
   return (
     <section className="account-addresses" aria-labelledby={`${id}-title`}>
-      <h5 id={`${id}-title`}>{t("settings.addresses")}</h5>
+      <h3 id={`${id}-title`}>{t("settings.addresses")}</h3>
       <p className="hint">{t("settings.addressesHint")}</p>
       {account.addresses.length > 0 && (
         <ul className="address-list">

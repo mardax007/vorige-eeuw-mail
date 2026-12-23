@@ -37,7 +37,7 @@ export const nlErrors = {
   },
   "VEM-IMAP-LOGIN-02": {
     sentence: "Uw provider laat dit programma niet binnen met het gewone wachtwoord.",
-    next: "Gebruik Inloggen met Google, of vraag Martijn om een app-wachtwoord te maken.",
+    next: "Kies Inloggen met Google als u die knop ziet. Maak anders bij uw provider een app-wachtwoord en typ dat in.",
   },
   "VEM-IMAP-CMD-01": {
     sentence: "Uw postvak weigerde wat het programma vroeg.",
@@ -65,7 +65,7 @@ export const nlErrors = {
   },
   "VEM-SMTP-LOGIN-01": {
     sentence: "Inloggen om mail te versturen is niet gelukt.",
-    next: "Typ bij Instellingen, bij dit postvak, het nieuwe wachtwoord in en druk op Wachtwoord opslaan. Het bericht blijft in Postvak UIT staan.",
+    next: "Druk bij de mappen op het tandwiel naast dit postvak, typ het nieuwe wachtwoord in en druk op Wachtwoord opslaan. Het bericht blijft in Postvak UIT staan.",
   },
   "VEM-SMTP-CMD-01": {
     sentence: "Een van de adressen werd geweigerd.",
@@ -85,7 +85,7 @@ export const nlErrors = {
   },
   "VEM-AUTH-LOGIN-02": {
     sentence: "Uw inlog is verlopen.",
-    next: "Druk bij Instellingen, bij dit postvak, op Opnieuw inloggen.",
+    next: "Druk bij de mappen op het tandwiel naast dit postvak en dan op Opnieuw inloggen.",
   },
   "VEM-IMPORT-READ-01": {
     sentence: "Het bestand met oude mail kan niet gelezen worden.",
@@ -125,7 +125,7 @@ export const nlErrors = {
   },
   "VEM-STORE-SECRET-01": {
     sentence: "Het bewaarde wachtwoord kon niet gelezen worden.",
-    next: "Typ bij Instellingen, bij dit postvak, het wachtwoord opnieuw in en druk op Wachtwoord opslaan. Logt dit postvak in via Google of Microsoft, druk daar dan op Opnieuw inloggen.",
+    next: "Druk bij de mappen op het tandwiel naast dit postvak, typ het wachtwoord opnieuw in en druk op Wachtwoord opslaan. Logt dit postvak in via Google of Microsoft, druk daar dan op Opnieuw inloggen.",
   },
   "VEM-UPDATE-CMD-01": {
     sentence: "Het bijwerken van het programma is niet gelukt.",
@@ -173,7 +173,7 @@ export const nlErrors = {
   },
   "VEM-AGENT-SET-01": {
     sentence: "Dit adres is niet van een van uw postvakken.",
-    next: "Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > \"Andere adressen in dit postvak\".",
+    next: "Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe met het tandwiel naast dat postvak, bij \"Andere adressen in dit postvak\".",
   },
   "VEM-LIST-UNSUB-01": {
     sentence: "De afzender heeft de afmelding niet aangenomen.",

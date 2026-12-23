@@ -11,18 +11,13 @@ afterEach(() => vi.restoreAllMocks());
 
 const FAMILY = "familie@jansen-voorbeeld.nl";
 
-function accountBlock(name: string): HTMLElement {
-  const heading = screen.getAllByRole("heading", { level: 4 }).find((h) => h.textContent?.startsWith(`${name} `));
-  return heading?.closest(".account-settings") as HTMLElement;
-}
-
 async function addAddress(address: string) {
   const user = userEvent.setup();
   render(<App />);
   await screen.findByRole("navigation", { name: "Mappen" });
-  await user.click(screen.getByRole("button", { name: "Instellingen" }));
-  await screen.findByRole("heading", { name: "Instellingen" });
-  const block = within(accountBlock("Ria Jansen"));
+  await user.click(screen.getByRole("button", { name: "Instellingen van Ria Jansen" }));
+  await screen.findByRole("heading", { name: "Instellingen van Ria Jansen" });
+  const block = within(document.querySelector(".account-settings") as HTMLElement);
   await user.type(block.getByLabelText("Nieuw adres"), address);
   await user.click(block.getByRole("button", { name: "Toevoegen" }));
   return { user, block };

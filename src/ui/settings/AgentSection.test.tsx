@@ -53,6 +53,15 @@ describe("Geavanceerd, behind the version in Help (decision 38)", () => {
     expect(screen.queryByRole("heading", { name: "Geavanceerd" })).toBeNull();
   });
 
+  it("hides with its own button", async () => {
+    await switchAdvancedOn();
+    const user = await start();
+    await openSettings(user);
+    await user.click(await screen.findByRole("button", { name: "Geavanceerd verbergen" }));
+    expect(screen.queryByRole("heading", { name: "Geavanceerd" })).toBeNull();
+    expect((await api.getSettings()).advanced).toBe(false);
+  });
+
   it("is never on a phone, even when switched on", async () => {
     await switchAdvancedOn();
     const user = await start(true);

@@ -73,6 +73,60 @@ describe("password route", () => {
   });
 });
 
+describe("the way back", () => {
+  async function openSetup() {
+    resetMockBackend({ ...createSampleState(), foundAccounts: [], importSources: [] });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("navigation", { name: "Mappen" });
+    await user.click(screen.getByRole("button", { name: "Instellingen" }));
+    await user.click(await screen.findByRole("button", { name: "Postvak toevoegen" }));
+    await screen.findByLabelText("Uw naam");
+    return user;
+  }
+  const backToMail = () => screen.getByRole("button", { name: /Terug naar/ });
+
+  it("is on top of every step, as on every other page", async () => {
+    const user = await openSetup();
+    expect(backToMail()).toBeTruthy();
+    await user.type(screen.getByLabelText("Uw naam"), "Piet");
+    await user.type(screen.getByLabelText("Uw e-mailadres"), "piet@solcon.nl{Enter}");
+    await screen.findByLabelText("Wachtwoord van uw e-mail");
+    await user.click(backToMail());
+    expect(await screen.findByRole("navigation", { name: "Mappen" })).toBeTruthy();
+  });
+
+  it("works while the settings are looked up, and the late answer changes nothing", async () => {
+    const user = await openSetup();
+    let answer: (e: Error) => void = () => undefined;
+    vi.spyOn(api, "lookupSettings").mockReturnValue(new Promise((_, reject) => { answer = reject; }));
+    await user.type(screen.getByLabelText("Uw naam"), "Piet");
+    await user.type(screen.getByLabelText("Uw e-mailadres"), "piet@solcon.nl{Enter}");
+    await user.click(backToMail());
+    answer(new Error("too late"));
+    expect(await screen.findByRole("navigation", { name: "Mappen" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("stops a browser sign-in that is left", async () => {
+    const user = await openSetup();
+    vi.spyOn(api, "addAccountOAuth").mockReturnValue(new Promise(() => undefined));
+    const stop = vi.spyOn(api, "cancelSignIn");
+    await user.type(screen.getByLabelText("Uw naam"), "Piet");
+    await user.type(screen.getByLabelText("Uw e-mailadres"), "piet@gmail.com{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Inloggen met Google" }));
+    await screen.findByRole("button", { name: "Stoppen" });
+    await user.click(backToMail());
+    await waitFor(() => expect(stop).toHaveBeenCalled());
+  });
+
+  it("is not there on the very first start", async () => {
+    render(<App />);
+    await screen.findByText("Welkom bij Vorige Eeuw Mail");
+    expect(screen.queryByRole("button", { name: /Terug naar/ })).toBeNull();
+  });
+});
+
 describe("Google and Microsoft", () => {
   it("shows Inloggen met Google instead of a password, and waits for the browser", async () => {
     const spy = vi.spyOn(api, "addAccountOAuth");
@@ -92,9 +146,16 @@ describe("Google and Microsoft", () => {
   it("falls back to an app password when Google sign-in is not available", async () => {
     vi.spyOn(api, "oauthAvailable").mockResolvedValue(false);
     await fillAddress("Ria", "ria@gmail.com");
-    expect(await screen.findByText(/Vraag Martijn om een app-wachtwoord voor u te maken/)).toBeTruthy();
-    expect(screen.getByLabelText("Wachtwoord van uw e-mail")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Postvak toevoegen" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(await screen.findByText(/U maakt bij Google een app-wachtwoord/)).toBeTruthy();
+    const user = userEvent.setup();
+    const page = vi.spyOn(api, "openGoogleAppPasswords");
+    await user.click(screen.getByRole("button", { name: "App-wachtwoord maken" }));
+    expect(page).toHaveBeenCalled();
+    // As Google shows it, in groups of four: the spaces are left out.
+    const add = vi.spyOn(api, "addAccount");
+    await user.type(screen.getByLabelText("App-wachtwoord van Google"), "abcd efgh ijkl mnop");
+    await user.click(screen.getByRole("button", { name: "Postvak toevoegen" }));
+    expect(JSON.stringify(add.mock.calls[0])).toContain("abcdefghijklmnop");
   });
 
   it("says plainly that Microsoft mailboxes cannot be opened yet and only offers another address", async () => {

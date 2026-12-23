@@ -4,6 +4,7 @@ import type { Tag } from "../../api/types";
 import { t } from "../../i18n";
 import { TagChip } from "../common/TagChip";
 import { TAG_PALETTE } from "../tags";
+import { useBackStep } from "../common/useBackStep";
 
 interface LabelMenuProps {
   messageId: string;
@@ -53,6 +54,7 @@ export function LabelMenu({ messageId, tags, activeTagIds, onChanged, onClose, o
   const handleDone = async () => {
     if (await create()) onClose();
   };
+  useBackStep(true, () => void handleDone(), 2);
 
   return (
     <div className="popup-panel" role="group" aria-label={t("tag.title")}>

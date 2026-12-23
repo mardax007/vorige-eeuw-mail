@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, onEvent } from "../../api/client";
+import { toVemError } from "../../api/errors";
 import type { LastCopy } from "../../api/types";
 import { readableDate } from "../format";
-import { askCamera, openAppSettings, scanCode, stopScan } from "../../api/scanner";
 import { t } from "../../i18n";
 import { useApp } from "../state/AppContext";
 import { AppCode } from "./AppCode";
 import { qrImageSrc } from "./qrImage";
+import { CameraDenied, ScanOverlay } from "./ScanScreens";
+import { useCodeScan } from "./useCodeScan";
 
 /** While a code is on screen, how often to look whether the phone has been linked. */
 export const PAIR_CHECK_MS = 3000;
@@ -148,18 +150,18 @@ function PcCode() {
   );
 }
 
-type ScanPhase = "idle" | "denied" | "scanning" | "linking" | "linked";
+type LinkPhase = "idle" | "linking" | "linked";
 
-/**
- * On the phone: "Code scannen" reads the PC's code with the camera. The camera shows behind the
- * page, so while it runs only a hint, a frame and a big Stoppen button stay on screen.
- */
+/** The mailbox of the code is not on this phone yet. */
+const NOT_HERE = "VEM-PAIR-FIND-01";
+
+/** On the phone: "Code scannen" reads the PC's code with the camera. */
 function PhoneScan() {
-  const { appInfo, showError } = useApp();
-  const [phase, setPhase] = useState<ScanPhase>("idle");
+  const { showError, go } = useApp();
+  const [phase, setPhase] = useState<LinkPhase>("idle");
   const [isPaired, setIsPaired] = useState(false);
   const [isUnpaired, setIsUnpaired] = useState(false);
-  const isScanning = phase === "scanning";
+  const camera = useCodeScan(showError);
 
   useEffect(() => {
     let alive = true;
@@ -174,53 +176,20 @@ function PhoneScan() {
     };
   }, [showError]);
 
-  useEffect(() => {
-    if (!isScanning) return;
-    document.documentElement.classList.add("scanning");
-    return () => {
-      document.documentElement.classList.remove("scanning");
-      // Leaving the page while scanning switches the camera off; a failure here has no screen left.
-      void stopScan().catch(() => undefined);
-    };
-  }, [isScanning]);
-
   const scan = async () => {
     setIsUnpaired(false);
+    const text = await camera.scan();
+    if (text === null) return setPhase("idle");
+    setPhase("linking");
     try {
-      if (!(await askCamera())) {
-        setPhase("denied");
-        return;
-      }
-      setPhase("scanning");
-      const text = await scanCode();
-      if (text === null) {
-        setPhase("idle");
-        return;
-      }
-      setPhase("linking");
       await api.pairWithCode(text);
       setIsPaired(true);
       setPhase("linked");
     } catch (e: unknown) {
       setPhase("idle");
-      showError(e);
-    }
-  };
-
-  const stop = async () => {
-    try {
-      await stopScan();
-    } catch (e: unknown) {
-      showError(e);
-    }
-    setPhase("idle");
-  };
-
-  const settings = async () => {
-    try {
-      await openAppSettings();
-    } catch (e: unknown) {
-      showError(e);
+      // Add that mailbox first; the phone is linked right after.
+      if (toVemError(e).code === NOT_HERE) go({ kind: "setup", from: "phone", pairText: text });
+      else showError(e);
     }
   };
 
@@ -235,31 +204,14 @@ function PhoneScan() {
     }
   };
 
-  if (isScanning) {
-    return (
-      <div className="scan-overlay" role="dialog" aria-label={t("phone.scan")}>
-        <p className="scan-hint">{t("phone.scanHint")}</p>
-        <div className="scan-frame" aria-hidden="true" />
-        <button type="button" className="primary scan-stop" onClick={() => void stop()}>
-          {t("phone.scanStop")}
-        </button>
-      </div>
-    );
-  }
+  if (camera.isScanning) return <ScanOverlay onStop={() => void camera.stop()} />;
 
   return (
     <section className="page phone">
       <h2>{t("phone.title")}</h2>
       {isPaired && phase !== "linked" && <p>{t("phone.isLinked")}</p>}
       <p>{t("phone.scanText")}</p>
-      {phase === "denied" && (
-        <div className="notice-bar" role="alert">
-          <span>{appInfo?.isIphone ? t("phone.cameraDeniedIphone") : t("phone.cameraDenied")}</span>
-          <button type="button" onClick={() => void settings()}>
-            {t("phone.openSettings")}
-          </button>
-        </div>
-      )}
+      {camera.isDenied && <CameraDenied />}
       {phase === "linking" && <p role="status">{t("phone.linking")}</p>}
       {phase === "linked" && <p role="status">{t("phone.linked")}</p>}
       <div className="button-row">

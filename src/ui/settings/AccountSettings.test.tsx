@@ -1,13 +1,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 import { api } from "../../api/client";
 import { resetMockBackend } from "../../api/mock";
 import { createSampleState } from "../../api/mock/data";
-import { errorText } from "../../i18n";
+import { errorText, t } from "../../i18n";
 import { oauthDonePage, providerOf, signInRoute } from "./signIn";
 
+beforeEach(() => resetMockBackend());
 afterEach(() => vi.restoreAllMocks());
 
 async function openSettings() {
@@ -19,9 +20,14 @@ async function openSettings() {
   return user;
 }
 
-function accountBlock(name: string): HTMLElement {
-  const heading = screen.getAllByRole("heading", { level: 4 }).find((h) => h.textContent?.startsWith(`${name} `));
-  return heading?.closest(".account-settings") as HTMLElement;
+/** The gear next to the mailbox's name opens its own page. */
+async function openAccount(name: string) {
+  const user = userEvent.setup();
+  render(<App />);
+  const nav = await screen.findByRole("navigation", { name: "Mappen" });
+  await user.click(within(nav).getByRole("button", { name: `Instellingen van ${name}` }));
+  await screen.findByRole("heading", { name: `Instellingen van ${name}` });
+  return { user, block: within(document.querySelector(".account-settings") as HTMLElement) };
 }
 
 describe("signInRoute", () => {
@@ -43,8 +49,7 @@ describe("signInRoute", () => {
 describe("new password", () => {
   it("saves a new password that works", async () => {
     const spy = vi.spyOn(api, "updatePassword");
-    const user = await openSettings();
-    const block = within(accountBlock("Ria Jansen"));
+    const { user, block } = await openAccount("Ria Jansen");
     await user.type(block.getByLabelText("Nieuw wachtwoord voor Ria Jansen"), "nieuw-geheim");
     await user.click(block.getByRole("button", { name: "Wachtwoord opslaan" }));
     expect(await block.findByText("Het nieuwe wachtwoord werkt en is opgeslagen.")).toBeTruthy();
@@ -52,8 +57,7 @@ describe("new password", () => {
   });
 
   it("shows the refusal per errors.md and keeps the old password", async () => {
-    const user = await openSettings();
-    const block = within(accountBlock("Ria Jansen"));
+    const { user, block } = await openAccount("Ria Jansen");
     await user.type(block.getByLabelText("Nieuw wachtwoord voor Ria Jansen"), "fout");
     await user.click(block.getByRole("button", { name: "Wachtwoord opslaan" }));
     expect(await block.findByText("Inloggen bij uw postvak is niet gelukt.")).toBeTruthy();
@@ -64,8 +68,7 @@ describe("new password", () => {
     const state = createSampleState();
     const error = { code: "VEM-SMTP-LOGIN-01", serverReply: "535 5.7.8 Error: authentication failed", detail: null };
     resetMockBackend({ ...state, accounts: state.accounts.map((a) => (a.id === "acc-solcon" ? { ...a, lastError: error } : a)) });
-    await openSettings();
-    const block = within(accountBlock("Ria Jansen"));
+    const { block } = await openAccount("Ria Jansen");
     expect(block.getByText("Inloggen om mail te versturen is niet gelukt.")).toBeTruthy();
     expect(errorText("VEM-SMTP-LOGIN-01").next).toContain("Wachtwoord opslaan");
     expect(block.getByRole("button", { name: "Wachtwoord opslaan" })).toBeTruthy();
@@ -75,8 +78,7 @@ describe("new password", () => {
 describe("Opnieuw inloggen", () => {
   it("signs a Google mailbox in again through the browser", async () => {
     const spy = vi.spyOn(api, "reauthAccount");
-    const user = await openSettings();
-    const block = within(accountBlock("Ria Jansen (Gmail)"));
+    const { user, block } = await openAccount("Ria Jansen (Gmail)");
     expect(block.queryByLabelText(/Nieuw wachtwoord/)).toBeNull();
     await user.click(await block.findByRole("button", { name: "Opnieuw inloggen" }));
     expect(block.getByText("Log in via het venster van uw internetprogramma. Kom daarna hier terug.")).toBeTruthy();
@@ -96,14 +98,15 @@ describe("Opnieuw inloggen", () => {
         a.id === "acc-solcon" ? { ...a, signIn: "google" as const } : a.id === "acc-gmail" ? { ...a, signIn: "password" as const } : a,
       ),
     });
-    await openSettings();
-    expect(await within(accountBlock("Ria Jansen")).findByRole("button", { name: "Opnieuw inloggen" })).toBeTruthy();
-    expect(within(accountBlock("Ria Jansen (Gmail)")).getByLabelText("Nieuw wachtwoord voor Ria Jansen (Gmail)")).toBeTruthy();
+    const first = await openAccount("Ria Jansen");
+    expect(await first.block.findByRole("button", { name: "Opnieuw inloggen" })).toBeTruthy();
+    await first.user.click(screen.getByRole("button", { name: /Terug naar de mail/ }));
+    await first.user.click(await screen.findByRole("button", { name: "Instellingen van Ria Jansen (Gmail)" }));
+    expect(await screen.findByLabelText("Nieuw wachtwoord voor Ria Jansen (Gmail)")).toBeTruthy();
   });
 
   it("goes back without an error after Stoppen", async () => {
-    const user = await openSettings();
-    const block = within(accountBlock("Ria Jansen (Gmail)"));
+    const { user, block } = await openAccount("Ria Jansen (Gmail)");
     await user.click(await block.findByRole("button", { name: "Opnieuw inloggen" }));
     await user.click(block.getByRole("button", { name: "Stoppen" }));
     expect(await block.findByRole("button", { name: "Opnieuw inloggen" })).toBeTruthy();
@@ -112,12 +115,32 @@ describe("Opnieuw inloggen", () => {
   });
 });
 
+describe("the gear", () => {
+  it("is there for a mailbox without folders, which often cannot sign in", async () => {
+    const state = createSampleState();
+    resetMockBackend({ ...state, folders: state.folders.filter((f) => f.accountId !== "acc-solcon") });
+    const { block } = await openAccount("Ria Jansen");
+    expect(block.getByLabelText("Nieuw wachtwoord voor Ria Jansen")).toBeTruthy();
+  });
+});
+
 describe("settings page", () => {
-  it("puts Postvak verwijderen on its own row, not filled red, and Afsluiten at the bottom", async () => {
-    await openSettings();
-    const remove = within(accountBlock("Ria Jansen")).getByRole("button", { name: "Postvak verwijderen" });
+  it("puts Postvak verwijderen on its own row, not filled red, and goes to the mail afterwards", async () => {
+    const { user, block } = await openAccount("Ria Jansen");
+    const remove = block.getByRole("button", { name: "Postvak verwijderen" });
     expect(remove.className).toBe("danger-outline");
     expect(remove.closest(".danger-zone")).toBeTruthy();
+    await user.click(remove);
+    await user.click(await screen.findByRole("button", { name: t("settings.removeYes") }));
+    const nav = within(await screen.findByRole("navigation", { name: "Mappen" }));
+    await waitFor(() => expect(nav.queryByRole("button", { name: "Instellingen van Ria Jansen" })).toBeNull());
+  });
+
+  it("holds only what counts for the whole app, with Afsluiten at the bottom", async () => {
+    await openSettings();
+    expect(screen.queryByText("Postvak verwijderen")).toBeNull();
+    expect(screen.queryByLabelText(/Handtekening/)).toBeNull();
+    expect(screen.getByText(/druk op het tandwiel/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Afsluiten" })).toBeTruthy();
     expect(document.querySelector(".top-bar")?.textContent).not.toContain("Afsluiten");
   });

@@ -286,6 +286,19 @@ export interface ServerSettings {
 export type MailProgram = "outlook" | "newOutlook" | "liveMail" | "windowsMail" | "outlookExpress";
 
 /** An address another mail program on this computer uses and this app does not have yet. */
+/** A mailbox of the PC, read from its code by a phone. */
+export interface PairAddress {
+  /** Empty when the PC did not say. */
+  name: string;
+  email: string;
+}
+
+export interface PairOffer {
+  /** The phone can be linked once it has this mailbox. */
+  account: string;
+  addresses: PairAddress[];
+}
+
 export interface FoundAccount {
   email: string;
   /** The user's name as that program has it, when it has one. */

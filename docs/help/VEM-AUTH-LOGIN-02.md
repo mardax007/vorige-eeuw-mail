@@ -4,7 +4,7 @@ Deze melding komt uit **Vorige Eeuw Mail**, het e-mailprogramma van de familie.
 
 **Wat er aan de hand is:** Uw inlog is verlopen.
 
-**Wat u kunt doen:** Log opnieuw in bij Instellingen, bij dit postvak.
+**Wat u kunt doen:** Druk bij de mappen op het tandwiel naast dit postvak en dan op Opnieuw inloggen.
 
 Onder de melding staat soms "De server zei" met Engelse tekst. Dat is het letterlijke antwoord van
 uw e-mailprovider. Martijn kan daaraan zien wat er precies mis ging; u hoeft het niet te begrijpen.

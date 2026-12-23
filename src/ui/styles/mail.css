@@ -20,6 +20,33 @@
   padding: 0;
 }
 
+/* A mailbox: its name, and the gear to its own settings. */
+.folder-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.folder-group:first-child .folder-group-head {
+  margin-top: 0;
+}
+
+.folder-pane .folder-group-head h3 {
+  margin: 0 0 0 12px;
+}
+
+.gear-button {
+  flex-shrink: 0;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--ink-soft);
+}
+
 /* A folder: its icon, its name, the unread count at the end. */
 .folder-button {
   width: 100%;

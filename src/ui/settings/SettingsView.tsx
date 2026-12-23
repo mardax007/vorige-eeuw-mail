@@ -1,9 +1,8 @@
 import { api } from "../../api/client";
 import type { Theme } from "../../api/types";
 import { t, type MessageKey } from "../../i18n";
-import { mailAccounts } from "../folders";
+import { Icon } from "../common/Icon";
 import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, useApp } from "../state/AppContext";
-import { AccountSettings } from "./AccountSettings";
 import { AgentSection } from "./AgentSection";
 import { BackupSection } from "./BackupSection";
 
@@ -42,9 +41,9 @@ const LOOK_LABELS: Record<Theme, MessageKey> = {
   system: "settings.lookSystem",
 };
 
-/** "Instellingen": the few settings there are, on one page. */
+/** "Instellingen": what counts for the whole app. A mailbox has its own page (AccountView). */
 export function SettingsView() {
-  const { settings, updateSettings, accounts, go, showError, appInfo } = useApp();
+  const { settings, updateSettings, go, showError, appInfo } = useApp();
   const size = settings.textSize;
   const setSize = (next: number) =>
     void updateSettings({ textSize: Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, next)) });
@@ -135,9 +134,9 @@ export function SettingsView() {
       </div>
 
       <h3>{t("settings.accounts")}</h3>
-      {mailAccounts(accounts).map((a) => (
-        <AccountSettings key={a.id} account={a} />
-      ))}
+      <p>
+        {t("settings.perAccountBefore")} <Icon name="settings" /> {t("settings.perAccountAfter")}
+      </p>
       <div className="button-row">
         <button type="button" className="primary" onClick={() => go({ kind: "setup" })}>
           {t("settings.addAccount")}

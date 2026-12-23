@@ -4,7 +4,7 @@ Deze melding komt uit **Vorige Eeuw Mail**, het e-mailprogramma van de familie.
 
 **Wat er aan de hand is:** Uw provider laat dit programma niet binnen met het gewone wachtwoord.
 
-**Wat u kunt doen:** Gebruik Inloggen met Google, of vraag Martijn om een app-wachtwoord te maken.
+**Wat u kunt doen:** Kies Inloggen met Google als u die knop ziet. Maak anders bij uw provider een app-wachtwoord en typ dat in.
 
 Onder de melding staat soms "De server zei" met Engelse tekst. Dat is het letterlijke antwoord van
 uw e-mailprovider. Martijn kan daaraan zien wat er precies mis ging; u hoeft het niet te begrijpen.

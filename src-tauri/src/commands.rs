@@ -251,6 +251,12 @@ async fn unsubscribe_list(state: State<'_, AppState>, list_id: String) -> R<Unsu
     state.engine.unsubscribe(&list_id).await
 }
 
+/// Google's page for app passwords, in the browser. A fixed address, never one from the screen.
+#[tauri::command]
+fn open_google_app_passwords(app: AppHandle) -> R<()> {
+    app.opener().open_url("https://myaccount.google.com/apppasswords", None::<&str>).map_err(|e| app_error(e.to_string()))
+}
+
 /// The list's own unsubscribe page in the browser, after the screen said so. The address comes
 /// from the list's headers, never from the screen.
 #[tauri::command]
@@ -1014,6 +1020,12 @@ fn phone_last_copy(state: State<'_, AppState>) -> R<Option<vem_core::lan::LastCo
     state.engine.store.kv_get(vem_core::lan::LAST_KEY)
 }
 
+/// The phone before its first mailbox: which mailboxes the PC's code names. Keeps nothing.
+#[tauri::command]
+fn read_pair_code(state: State<'_, AppState>, text: String) -> R<contacts_sync::PairOffer> {
+    contacts_sync::pair_offer(&state.engine.store, &text)
+}
+
 /// The phone side of "Telefoon koppelen": the text of the code the camera read on the PC.
 #[tauri::command]
 fn pair_with_code(state: State<'_, AppState>, text: String) -> R<()> {
@@ -1060,6 +1072,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         set_list_delete_new,
         unsubscribe_list,
         open_unsubscribe_page,
+        open_google_app_passwords,
         list_folders,
         list_messages,
         get_message,
@@ -1116,6 +1129,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         help_report,
         pair_phone,
         phone_app_code,
+        read_pair_code,
         pair_with_code,
         unpair_phone,
         quit_app,

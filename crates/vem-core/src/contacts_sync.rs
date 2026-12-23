@@ -34,7 +34,32 @@ pub struct PairCode {
     pub v: u32,
     pub account: String,
     pub key: String,
+    /// The PC's mailboxes, `account` first, so a new phone needs only their passwords.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accounts: Vec<PairAddress>,
 }
+
+/// A mailbox of the PC, as the phone offers it: the user's name and the address.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PairAddress {
+    #[serde(default)]
+    pub name: String,
+    pub email: String,
+}
+
+/// What a code holds for this phone, before anything is kept.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct PairOffer {
+    /// The mailbox the contacts travel through: the phone can be linked once it has this one.
+    pub account: String,
+    /// The PC's mailboxes this phone does not have yet.
+    pub addresses: Vec<PairAddress>,
+}
+
+/// More mailboxes would make the code too fine for a phone's camera.
+const MAX_ADDRESSES: usize = 6;
+/// The longest address there is (RFC 5321); a longer one in a code is not ours.
+const MAX_ADDRESS_LEN: usize = 254;
 
 /// The pairing key, also used to copy the PC's local folders to the phone (docs/pc-to-phone.md).
 pub(crate) fn key(secrets: &Secrets) -> Result<Option<[u8; 32]>> {
@@ -70,11 +95,50 @@ pub fn pair_code(store: &Store, secrets: &Secrets, account_id: &str) -> Result<P
     secrets.put(SECRET_NAME, &Secret::SyncKey { key: k.to_vec() })?;
     store.kv_set(PAIR_KEY, &account_id.to_string())?;
     log::event("contacts.paired", &[("account", account_id)]);
+    let mut accounts: Vec<_> = store.accounts()?.into_iter().filter(|a| a.kind == AccountKind::Imap).collect();
+    accounts.sort_by_key(|a| a.id != account_id);
     Ok(PairCode {
         v: 1,
         account: account.email,
         key: base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(k),
+        accounts: accounts
+            .into_iter()
+            .take(MAX_ADDRESSES)
+            .map(|a| PairAddress { name: a.display_name, email: a.email })
+            .collect(),
     })
+}
+
+/// The code and its key; anything else a camera can read is refused.
+fn read_code(text: &str) -> Result<(PairCode, Vec<u8>)> {
+    let bad = || VemError::new(Code::PairRead01);
+    let code: PairCode = serde_json::from_str(text.trim()).map_err(|_| bad())?;
+    let key = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(code.key.as_bytes()).map_err(|_| bad())?;
+    if code.v != 1 || key.len() != 32 {
+        return Err(bad());
+    }
+    Ok((code, key))
+}
+
+/// The phone side, before its first mailbox: which mailboxes the PC has. Keeps nothing.
+pub fn pair_offer(store: &Store, text: &str) -> Result<PairOffer> {
+    let (code, _) = read_code(text)?;
+    let account = code.account.trim().to_string();
+    let here = store.accounts()?;
+    // A PC with an older version names only the one mailbox.
+    let all = if code.accounts.is_empty() {
+        vec![PairAddress { name: String::new(), email: account.clone() }]
+    } else {
+        code.accounts
+    };
+    let addresses = all
+        .into_iter()
+        .map(|a| PairAddress { name: a.name.trim().to_string(), email: a.email.trim().to_string() })
+        .filter(|a| a.email.contains('@') && a.email.len() <= MAX_ADDRESS_LEN)
+        .filter(|a| !here.iter().any(|h| h.kind == AccountKind::Imap && h.email.eq_ignore_ascii_case(&a.email)))
+        .take(MAX_ADDRESSES)
+        .collect();
+    Ok(PairOffer { account, addresses })
 }
 
 /// Pair on the PC and return the code as a QR picture (SVG).
@@ -87,16 +151,7 @@ pub fn pair(store: &Store, secrets: &Secrets, account_id: &str) -> Result<String
 /// The phone side: the text of the QR code the PC showed. The mailbox in the code must already be
 /// on this phone (the contacts travel through it). Keeps the key and returns that mailbox's id.
 pub fn pair_from_code(store: &Store, secrets: &Secrets, text: &str) -> Result<String> {
-    let bad = || VemError::new(Code::PairRead01);
-    let code: PairCode = serde_json::from_str(text.trim()).map_err(|_| bad())?;
-    if code.v != 1 {
-        return Err(bad());
-    }
-    let key = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .decode(code.key.as_bytes())
-        .ok()
-        .filter(|k| k.len() == 32)
-        .ok_or_else(bad)?;
+    let (code, key) = read_code(text)?;
     let account = store
         .accounts()?
         .into_iter()
@@ -261,6 +316,36 @@ mod tests {
         assert_eq!(e.detail.as_deref(), Some("jan@x.nl"));
         assert_eq!(paired_account(&phone).unwrap(), None, "nothing kept");
         assert!(key(&secrets).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_new_phone_reads_which_mailboxes_the_pc_has() {
+        let imap = crate::model::AccountKind::Imap;
+        let (pd, pc) = crate::store::testutil::store();
+        pc.add_account("Piet", "piet@x.nl", imap, None).unwrap();
+        let jan = pc.add_account("Jan", "jan@x.nl", imap, None).unwrap();
+        let text = serde_json::to_string(&pair_code(&pc, &Secrets::new(pd.path()), &jan.id).unwrap()).unwrap();
+        crate::qr::svg(&text).unwrap();
+
+        let (_fd, phone) = crate::store::testutil::store();
+        let emails = |o: &PairOffer| o.addresses.iter().map(|a| a.email.clone()).collect::<Vec<_>>();
+        let offer = pair_offer(&phone, &text).unwrap();
+        assert_eq!(offer.account, "jan@x.nl");
+        assert_eq!(emails(&offer), ["jan@x.nl", "piet@x.nl"], "the one the contacts use comes first");
+        assert_eq!(offer.addresses[0].name, "Jan");
+        assert_eq!(paired_account(&phone).unwrap(), None, "only looked");
+
+        phone.add_account("Jan", "Jan@X.nl", imap, None).unwrap();
+        assert_eq!(emails(&pair_offer(&phone, &text).unwrap()), ["piet@x.nl"]);
+        assert_eq!(pair_offer(&phone, "https://example.test/").unwrap_err().code, "VEM-PAIR-READ-01");
+    }
+
+    #[test]
+    fn a_code_of_an_older_pc_still_names_its_mailbox() {
+        let (_fd, phone) = crate::store::testutil::store();
+        let text = format!(r#"{{"v":1,"account":"jan@x.nl","key":"{}"}}"#, "A".repeat(43));
+        let offer = pair_offer(&phone, &text).unwrap();
+        assert_eq!(offer.addresses, [PairAddress { name: String::new(), email: "jan@x.nl".into() }]);
     }
 
     #[test]

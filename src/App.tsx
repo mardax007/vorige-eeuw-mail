@@ -11,6 +11,7 @@ import { HelpView } from "./ui/help/HelpView";
 import { ImportView } from "./ui/import/ImportView";
 import { MailView } from "./ui/mail/MailView";
 import { PhoneView } from "./ui/phone/PhoneView";
+import { AccountView } from "./ui/settings/AccountView";
 import { SettingsView } from "./ui/settings/SettingsView";
 import { AccountSetup } from "./ui/setup/AccountSetup";
 import { AppProvider } from "./ui/state/AppProvider";
@@ -68,7 +69,7 @@ function CurrentView() {
     case "compose":
       return <ComposeView key={view.key} initial={view.draft} onClose={() => go({ kind: "mail" })} />;
     case "setup":
-      return <AccountSetup isFirstRun={accounts.length === 0} />;
+      return <AccountSetup isFirstRun={accounts.length === 0} from={view.from} pairText={view.pairText} />;
     default:
       return (
         <div className="page-wrap">
@@ -76,6 +77,7 @@ function CurrentView() {
           {view.kind !== "contacts" && <BackToMail />}
           {view.kind === "contacts" && <ContactsView />}
           {view.kind === "settings" && <SettingsView />}
+          {view.kind === "account" && <AccountView key={view.accountId} accountId={view.accountId} />}
           {view.kind === "help" && <HelpView />}
           {view.kind === "import" && <ImportView />}
           {view.kind === "phone" && <PhoneView />}

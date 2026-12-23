@@ -33,7 +33,7 @@ interface AccountSettingsProps {
   account: Account;
 }
 
-/** One mailbox on the settings page: its space, its signature, signing in again, and removing it. */
+/** What can be set for one mailbox: its space, its signature, signing in again, and removing it. */
 export function AccountSettings({ account }: AccountSettingsProps) {
   const { reload, showError, accounts, go, syncErrors } = useApp();
   const [signature, setSignature] = useState(account.signature ?? "");
@@ -55,8 +55,14 @@ export function AccountSettings({ account }: AccountSettingsProps) {
     setIsConfirming(false);
     try {
       await api.removeAccount(account.id);
+      if (accounts.length <= 1) {
+        // The welcome screen looks at the mailboxes once, when it opens: they must be gone by then.
+        await reload();
+        go({ kind: "setup" });
+        return;
+      }
+      go({ kind: "mail" });
       await reload();
-      if (accounts.length <= 1) go({ kind: "setup" });
     } catch (e: unknown) {
       showError(e);
     }
@@ -64,12 +70,9 @@ export function AccountSettings({ account }: AccountSettingsProps) {
 
   return (
     <div className="account-settings">
-      <h4>
-        {account.displayName} <span className="row-address">&lt;{account.email}&gt;</span>
-      </h4>
       {account.quota && (
         <>
-          <h5>{t("settings.space")}</h5>
+          <h3>{t("settings.space")}</h3>
           <QuotaBar quota={account.quota} />
         </>
       )}

@@ -49,7 +49,9 @@ function NewPassword({ account }: { account: Account }) {
     }
     setPhase("busy");
     try {
-      await api.updatePassword(account.id, password);
+      // Google shows an app password in groups of four; the spaces are not part of it.
+      const isGoogle = providerOf(account.email) === "google";
+      await api.updatePassword(account.id, isGoogle ? password.replace(/\s/g, "") : password);
       setPassword("");
       setPhase("done");
       await refresh();

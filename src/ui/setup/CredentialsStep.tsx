@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../../api/client";
 import type { ServerSettings } from "../../api/types";
 import { t } from "../../i18n";
 import { PasswordField } from "../common/PasswordField";
@@ -15,6 +16,7 @@ interface CredentialsStepProps {
   username: string | null;
   onUsername: (value: string) => void;
   onPassword: (password: string) => void;
+  onError: (e: unknown) => void;
   onOAuth: () => void;
   /** "Stoppen" while the browser sign-in is open. */
   onStop: () => void;
@@ -35,6 +37,7 @@ export function CredentialsStep({
   username,
   onUsername,
   onPassword,
+  onError,
   onOAuth,
   onStop,
   onBack,
@@ -71,6 +74,7 @@ export function CredentialsStep({
     );
   }
 
+  const isGoogle = settings.signIn === "google";
   const handleSubmit = () => {
     if (username !== null && username.trim() === "") {
       setUsernameProblem(t("setup.missingUsername"));
@@ -81,7 +85,8 @@ export function CredentialsStep({
       return;
     }
     setProblem(null);
-    onPassword(password);
+    // Google shows the letters in groups of four; the spaces are not part of it.
+    onPassword(isGoogle ? password.replace(/\s/g, "") : password);
   };
 
   return (
@@ -91,7 +96,22 @@ export function CredentialsStep({
         if (!isBusy) handleSubmit();
       }}
     >
-      {settings.signIn === "google" && <p className="calm-line">{t("setup.googleAppPassword")}</p>}
+      {isGoogle && (
+        <div className="calm-line">
+          <p>{t("setup.googleAppPassword")}</p>
+          <ol>
+            <li>{t("setup.googleStep1")}</li>
+            <li>{t("setup.googleStep2")}</li>
+            <li>{t("setup.googleStep3")}</li>
+          </ol>
+          <div className="button-row">
+            <button type="button" onClick={() => void api.openGoogleAppPasswords().catch(onError)}>
+              {t("setup.googleMake")}
+            </button>
+          </div>
+          <p>{t("setup.googleTwoSteps")}</p>
+        </div>
+      )}
       {username !== null && (
         <div className="form-row">
           <label htmlFor="setup-username">{t("setup.username")}</label>
@@ -117,7 +137,7 @@ export function CredentialsStep({
       )}
       <PasswordField
         id="setup-password"
-        label={t("setup.password")}
+        label={isGoogle ? t("setup.appPassword") : t("setup.password")}
         value={password}
         autoComplete="current-password"
         problem={problem}

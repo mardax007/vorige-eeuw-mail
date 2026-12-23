@@ -27,10 +27,16 @@ export type View =
   | { kind: "compose"; draft: Draft; key: number }
   | { kind: "contacts" }
   | { kind: "settings" }
+  /** The settings of one mailbox: the gear next to its name. */
+  | { kind: "account"; accountId: string }
   | { kind: "help" }
   | { kind: "import" }
   | { kind: "phone" }
-  | { kind: "setup" };
+  /**
+   * `from` is where Annuleren goes back to; Instellingen when it is not said. `pairText` is the
+   * code a phone read on the PC, when its mailbox is not on the phone yet.
+   */
+  | { kind: "setup"; from?: "import" | "phone"; pairText?: string };
 
 export interface UndoNotice {
   id: number;

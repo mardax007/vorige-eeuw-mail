@@ -214,7 +214,7 @@ export function ImportView() {
         mail={mail}
         choice={choice}
         onChoose={(id) => setChoice({ kind: "account", accountId: id })}
-        onAddAccount={() => go({ kind: "setup" })}
+        onAddAccount={() => go({ kind: "setup", from: "import" })}
       />
 
       {choice && <p className="calm-line"><strong>{chosenText(choice, accounts)}</strong></p>}
