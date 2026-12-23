@@ -13,6 +13,7 @@ pub mod imap;
 pub mod import;
 pub mod invite;
 pub mod lan;
+pub mod lists;
 pub mod log;
 pub mod lookup;
 pub mod net;

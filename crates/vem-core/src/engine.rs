@@ -34,6 +34,8 @@ const RETRY_MAX: Duration = Duration::from_secs(15 * 60);
 /// A send that failed on the connection is tried again after this long.
 const SEND_RETRY_SECS: i64 = 5 * 60;
 const REPORT_QUEUE: &str = "report_queue";
+/// Messages looked at per step when an older index learns which mail is newsletter mail.
+const LIST_CHECK_BATCH: u32 = 500;
 
 /// What the engine tells the screens. The shell turns these into Tauri events and notifications.
 pub trait Sink: Send + Sync + 'static {
@@ -334,9 +336,17 @@ impl Engine {
             sync::Progress::Folder(f) => self.sink.mail_changed(id, Some(f.to_string())),
         })
         .await?;
-        if !report.new_in_inbox.is_empty() {
-            let msgs: Vec<MessageSummary> =
-                report.new_in_inbox.iter().filter_map(|m| self.store.message(*m).ok().map(|s| s.summary)).collect();
+        // Newsletters with a choice that acts by itself (decision 39): new mail to Verwijderde
+        // items, or into "Nieuwsbrieven" on the server. A muted list gives no notification.
+        match crate::lists::apply_rules(&self.store, id) {
+            Ok(touched) if !touched.is_empty() => self.sink.mail_changed(id, None),
+            Ok(_) => {}
+            Err(e) => log::error("lists.rules_failed", &e),
+        }
+        let new: Vec<i64> =
+            report.new_in_inbox.iter().copied().filter(|m| !crate::lists::is_silent(&self.store, *m)).collect();
+        if !new.is_empty() {
+            let msgs: Vec<MessageSummary> = new.iter().filter_map(|m| self.store.message(*m).ok().map(|s| s.summary)).collect();
             self.sink.new_mail(id, msgs);
         }
         let n = sync::fetch_bodies(&self.store, imap, id, BODIES_PER_ROUND).await?;
@@ -556,6 +566,42 @@ impl Engine {
         Ok(())
     }
 
+    // ---- newsletters (decision 39) ----------------------------------------------------------
+
+    /// "Afmelden", the best way the list offers: the one-click request to the sender's website
+    /// (only for a signature the provider checked), else a message to its unsubscribe address
+    /// through Postvak UIT, else its web page, which the screen opens in the browser.
+    pub async fn unsubscribe(&self, list_key: &str) -> Result<crate::model::Unsubscribed> {
+        use crate::model::{UnsubscribeWay, Unsubscribed};
+        let row = self.store.list_row(crate::store::lists::parse_list_key(list_key)?)?;
+        let host = self.store.list_imap_host(&row);
+        let done = match (row.unsubscribe_way(host.as_deref()), row.unsub_web.as_deref(), row.unsub_mailto.as_deref()) {
+            (Some(UnsubscribeWay::OneClick), Some(url), _) => {
+                crate::lists::one_click(url).await?;
+                log::event("list.unsubscribed", &[("way", "one-click")]);
+                Unsubscribed::Done
+            }
+            (Some(UnsubscribeWay::Mail), _, Some(mailto)) => {
+                let account = self.store.account(&row.account_id)?;
+                let own = account.sender_addresses();
+                let subscribed = self.store.list_recipients(row.id)?.into_iter().find(|a| own.contains(a));
+                let draft = crate::lists::mailto_draft(&row.account_id, mailto, subscribed)
+                    .ok_or_else(|| VemError::new(Code::AppCmd01).with_detail("unsubscribe address"))?;
+                let item = self.send(draft)?;
+                log::event("list.unsubscribed", &[("way", "mail")]);
+                Unsubscribed::MailQueued { outbox_id: item.id }
+            }
+            (Some(UnsubscribeWay::Web), Some(url), _) => {
+                // Whether the user finishes on that page is not known here: not marked as done.
+                return Ok(Unsubscribed::OpenWeb { url: url.to_string() });
+            }
+            _ => return Err(VemError::new(Code::AppCmd01).with_detail("no way to unsubscribe")),
+        };
+        self.store.set_list_unsubscribed(row.id, Some(now()))?;
+        self.sink.mail_changed(&row.account_id, None);
+        Ok(done)
+    }
+
     // ---- reports -----------------------------------------------------------------------
 
     fn report_sender(&self, account_id: Option<&str>) -> Option<Account> {
@@ -634,6 +680,24 @@ impl Engine {
 
     async fn housekeeping_loop(self: Arc<Self>) {
         loop {
+            // Mail stored before newsletters were recognised (decision 39), a batch at a time.
+            let mut found = false;
+            loop {
+                match self.store.check_lists_batch(LIST_CHECK_BATCH) {
+                    Ok(n) if n > 0 => found = true,
+                    Ok(_) => break,
+                    Err(e) => {
+                        log::error("lists.check_failed", &e);
+                        break;
+                    }
+                }
+                tokio::task::yield_now().await;
+            }
+            if found {
+                for a in self.store.accounts().unwrap_or_default() {
+                    self.sink.mail_changed(&a.id, None);
+                }
+            }
             match crate::actions::purge_due(&self.store) {
                 Ok(n) if n > 0 => {
                     for a in self.store.accounts().unwrap_or_default() {
@@ -676,6 +740,41 @@ mod tests {
             Trust::Platform,
             AppFacts { version: "test".into(), os: "test".into() },
         )
+    }
+
+    /// Decision 39: "Afmelden" by mail goes through Postvak UIT from the address the list was sent
+    /// to; a list with only a web page is left to the browser and not marked as done.
+    #[tokio::test]
+    async fn unsubscribe_by_mail_or_by_the_web_page() {
+        use crate::model::{FolderRole, Unsubscribed};
+        let dir = tempfile::tempdir().unwrap();
+        let e = engine(dir.path());
+        let account = e.store.add_account("Jan", "jan@x.nl", AccountKind::Imap, None).unwrap();
+        e.store.set_account_addresses(&account.id, &["info@familie.nl".into()]).unwrap();
+        let inbox = e.store.upsert_folder(&account.id, "INBOX", Some("/"), Some(FolderRole::Inbox), true).unwrap();
+        let mut uid = 0;
+        let mut put = |head: &str| {
+            uid += 1;
+            let raw = format!("From: Club <nieuws@club.nl>\r\nTo: info@familie.nl\r\n{head}Subject: x\r\n\r\nx").into_bytes();
+            let id = e
+                .store
+                .insert_message(&NewMessage { account_id: account.id.clone(), folder_id: inbox, uid: Some(uid), raw, ..Default::default() })
+                .unwrap();
+            e.store.list_of_message(id).unwrap().unwrap().id
+        };
+        let by_mail = put("List-Id: <a.club.nl>\r\nList-Unsubscribe: <mailto:uit@club.nl?subject=stop>, <https://club.nl/uit>\r\n");
+        let web = put("List-Id: <b.club.nl>\r\nList-Unsubscribe: <https://club.nl/b>\r\n");
+        let none = put("Precedence: bulk\r\n");
+
+        let Unsubscribed::MailQueued { outbox_id } = e.unsubscribe(&by_mail.to_string()).await.unwrap() else { panic!("by mail") };
+        let draft = e.cancel_send(&outbox_id).unwrap();
+        assert_eq!((draft.to[0].email.as_str(), draft.subject.as_str()), ("uit@club.nl", "stop"));
+        assert_eq!(draft.from_address.as_deref(), Some("info@familie.nl"), "from the address that is subscribed");
+        assert!(e.store.mailing_list(by_mail).unwrap().unsubscribed_at.is_some());
+
+        assert_eq!(e.unsubscribe(&web.to_string()).await.unwrap(), Unsubscribed::OpenWeb { url: "https://club.nl/b".into() });
+        assert!(e.store.mailing_list(web).unwrap().unsubscribed_at.is_none());
+        assert!(e.unsubscribe(&none.to_string()).await.is_err());
     }
 
     #[tokio::test]

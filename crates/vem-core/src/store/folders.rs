@@ -1,6 +1,7 @@
 use rusqlite::{OptionalExtension, params};
 
 use super::Store;
+use super::lists::{NOT_MUTED, NOT_SET_APART};
 use crate::error::{Code, Result, VemError};
 use crate::model::{Folder, FolderRole};
 
@@ -108,12 +109,14 @@ impl Store {
         Ok(waits != 0)
     }
 
+    /// Every folder with its counts. Postvak IN does not count the newsletters set apart, and
+    /// no folder counts the unread mail of a muted one (decision 39).
     pub fn folders(&self, account_id: Option<&str>) -> Result<Vec<Folder>> {
         let db = self.db();
-        let mut st = db.prepare(
+        let mut st = db.prepare(&format!(
             "SELECT f.id, f.account_id, f.name, f.delimiter, f.role,
-                    COALESCE(SUM(CASE WHEN m.unread = 1 AND m.hidden = 0 THEN 1 ELSE 0 END), 0),
-                    COALESCE(SUM(CASE WHEN m.hidden = 0 THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN m.unread = 1 AND m.hidden = 0 AND {NOT_MUTED} AND {SHOWN} THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN m.hidden = 0 AND {SHOWN} THEN 1 ELSE 0 END), 0),
                     f.uidvalidity IS NOT NULL OR a.kind = 'local'
              FROM folders f
              JOIN accounts a ON a.id = f.account_id
@@ -125,7 +128,8 @@ impl Store {
                     WHEN 'outbox' THEN 3 WHEN 'archive' THEN 4 WHEN 'junk' THEN 5 WHEN 'trash' THEN 6
                     ELSE 7 END,
                 f.name COLLATE NOCASE",
-        )?;
+            SHOWN = format_args!("(f.role IS NOT 'inbox' OR {NOT_SET_APART})"),
+        ))?;
         let rows = st
             .query_map(params![account_id], |r| {
                 let name: String = r.get(2)?;
@@ -190,10 +194,10 @@ impl Store {
     /// Unread messages in the Postvak IN of every real mailbox: the number on the taskbar icon.
     pub fn inbox_unread(&self) -> Result<u32> {
         let n: i64 = self.db().query_row(
-            "SELECT COUNT(*) FROM messages m
+            &format!("SELECT COUNT(*) FROM messages m
              JOIN folders f ON f.id = m.folder_id
              JOIN accounts a ON a.id = f.account_id
-             WHERE f.role = 'inbox' AND a.kind != 'local' AND m.unread = 1 AND m.hidden = 0",
+             WHERE f.role = 'inbox' AND a.kind != 'local' AND m.unread = 1 AND m.hidden = 0 AND {NOT_SET_APART}"),
             [],
             |r| r.get(0),
         )?;

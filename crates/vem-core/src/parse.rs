@@ -49,6 +49,175 @@ pub struct ParsedMail {
     /// Lower-case addresses from Delivered-To, X-Original-To and the like: where the server
     /// delivered the message, also when that address is not in To or Cc (BCC, lists).
     pub delivered_to: Vec<String>,
+    /// The newsletter or mailing list this message came from (decision 39), when it says so.
+    pub list: Option<ListHeaders>,
+}
+
+/// What a newsletter or mailing list says about itself in its headers (decision 39,
+/// `docs/mailing-lists.md`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ListHeaders {
+    /// One key per list within a mailbox: `id:` and the List-Id, or `from:` and the sender's
+    /// address when the message only has List-Unsubscribe or Precedence: bulk.
+    pub key: String,
+    /// The list's name as its List-Id gives it; empty when it gives none.
+    pub name: String,
+    /// The first https (or http) address of List-Unsubscribe.
+    pub unsub_web: Option<String>,
+    /// The first mailto address of List-Unsubscribe, as written (with its ?subject=).
+    pub unsub_mailto: Option<String>,
+    /// RFC 8058: List-Unsubscribe-Post says One-Click over https, and the topmost
+    /// Authentication-Results says a DKIM signature of the sender's domain, which covers both
+    /// headers, passed. Holds the name of the server that wrote that verdict (its authserv-id):
+    /// it only counts when that is the user's own provider (`docs/screens.md`, Safety), which the
+    /// mailbox's settings tell, not the message.
+    pub one_click_by: Option<String>,
+}
+
+/// One header's value as text on one line (folding undone).
+fn header_text(h: &mail_parser::Header<'_>) -> String {
+    let raw = String::from_utf8_lossy(h.raw_value());
+    raw.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn named<'a>(msg: &'a mail_parser::Message<'_>, name: &str) -> impl Iterator<Item = String> + 'a {
+    let name = name.to_string();
+    msg.headers().iter().filter(move |h| h.raw_name().eq_ignore_ascii_case(&name)).map(|h| header_text(&h))
+}
+
+/// The parts between angle brackets: `<mailto:a@b>, <https://x>` gives both addresses.
+fn bracketed(value: &str) -> Vec<String> {
+    value
+        .split('<')
+        .skip(1)
+        .filter_map(|part| part.split_once('>').map(|(inside, _)| inside.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// The domain after the last `@`, lower case.
+fn domain_part(email: &str) -> String {
+    email.rsplit('@').next().unwrap_or("").trim().trim_end_matches('>').to_lowercase()
+}
+
+/// Two domains belong to the same organisation: equal, or the same last two labels
+/// (`mail.bol.com` and `bol.com`). Rough, and on the safe side for the one-click request: a
+/// mismatch only means the screen offers the mail or the web page instead.
+fn same_org(a: &str, b: &str) -> bool {
+    let tail = |d: &str| d.rsplit('.').take(2).map(str::to_string).collect::<Vec<_>>();
+    !a.is_empty() && !b.is_empty() && (a == b || (a.contains('.') && tail(a) == tail(b)))
+}
+
+/// A `name=value` tag of a DKIM-Signature or an Authentication-Results entry.
+fn tag<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    text.split([';', ' '])
+        .map(str::trim)
+        .find_map(|t| {
+            let (k, v) = t.split_once('=')?;
+            k.trim().eq_ignore_ascii_case(name).then_some(v)
+        })
+        .map(|v| v.trim().trim_end_matches([';', ')']))
+}
+
+/// The verdict in the topmost Authentication-Results only (a sender can add more of these lower
+/// down; the receiving provider puts its own on top): the name of the server that wrote it, and
+/// the domains whose DKIM signature passed.
+fn dkim_passed(msg: &mail_parser::Message<'_>) -> Option<(String, Vec<String>)> {
+    let top = named(msg, "authentication-results").next()?;
+    let mut parts = top.split(';').map(str::trim);
+    let by = parts.next()?.split_whitespace().next()?.to_lowercase();
+    if by.contains('=') {
+        return None; // No server name at all: nothing tells whose verdict this is.
+    }
+    let passed = parts
+        .filter(|r| r.to_ascii_lowercase().starts_with("dkim=pass"))
+        .filter_map(|r| {
+            tag(r, "header.d").map(str::to_string).or_else(|| tag(r, "header.i").map(domain_part)).map(|d| d.to_lowercase())
+        })
+        .collect();
+    Some((by, passed))
+}
+
+/// Whether the server that wrote an Authentication-Results verdict belongs to the mailbox's own
+/// provider: the same organisation as its IMAP server (`mx.solcon.nl` and `imap.solcon.nl`), or
+/// Google's own name for its Gmail servers.
+pub fn checked_by_own_provider(authserv_id: &str, imap_host: &str) -> bool {
+    let a = authserv_id.trim().to_lowercase();
+    let h = imap_host.trim().to_lowercase();
+    let google = |d: &str| ["google.com", "gmail.com", "googlemail.com"].iter().any(|g| d == *g || d.ends_with(&format!(".{g}")));
+    same_org(&a, &h) || (google(&a) && google(&h))
+}
+
+/// Whether a DKIM signature of one of `domains` signs both list headers (its `h=` tag).
+fn signs_list_headers(msg: &mail_parser::Message<'_>, domains: &[String]) -> bool {
+    named(msg, "dkim-signature").any(|sig| {
+        let compact: String = sig.chars().filter(|c| !c.is_whitespace()).collect();
+        let d = tag(&compact, "d").unwrap_or("").to_lowercase();
+        let h = tag(&compact, "h").unwrap_or("").to_lowercase();
+        let signed: Vec<&str> = h.split(':').collect();
+        domains.contains(&d) && signed.contains(&"list-unsubscribe") && signed.contains(&"list-unsubscribe-post")
+    })
+}
+
+/// The list headers of a message, or None when it is not list mail.
+fn list_headers(msg: &mail_parser::Message<'_>, from: &Addr) -> Option<ListHeaders> {
+    let list_id = named(msg, "list-id").next();
+    let unsubscribe = named(msg, "list-unsubscribe").next();
+    let bulk = named(msg, "precedence")
+        .next()
+        .is_some_and(|p| matches!(p.trim().to_ascii_lowercase().as_str(), "bulk" | "list"));
+    let id_key = list_id.as_deref().and_then(|v| {
+        bracketed(v).into_iter().next().or_else(|| {
+            // A List-Id without brackets is broken, but its one word still names the list.
+            let w = v.trim();
+            (!w.is_empty() && !w.contains(' ')).then(|| w.to_string())
+        })
+    });
+    let key = match (&id_key, unsubscribe.is_some() || bulk) {
+        (Some(id), _) => format!("id:{}", id.to_lowercase()),
+        (None, true) if !from.email.is_empty() => format!("from:{}", from.email.to_lowercase()),
+        _ => return None,
+    };
+    let name = list_id
+        .as_deref()
+        .and_then(|v| v.split('<').next())
+        .map(|n| n.trim().trim_matches('"').trim().to_string())
+        .filter(|n| !n.is_empty() && id_key.as_deref() != Some(n.as_str()))
+        .map(|n| decode_words(&n))
+        .unwrap_or_default();
+    let targets = unsubscribe.as_deref().map(bracketed).unwrap_or_default();
+    let starts = |t: &String, p: &str| t.get(..p.len()).is_some_and(|s| s.eq_ignore_ascii_case(p));
+    let unsub_web = targets
+        .iter()
+        .find(|t| starts(t, "https://"))
+        .or_else(|| targets.iter().find(|t| starts(t, "http://")))
+        .cloned();
+    let unsub_mailto = targets.iter().find(|t| starts(t, "mailto:")).cloned();
+    let says_one_click =
+        named(msg, "list-unsubscribe-post").any(|v| v.replace(' ', "").eq_ignore_ascii_case("List-Unsubscribe=One-Click"));
+    let https = unsub_web.as_ref().is_some_and(|u| starts(u, "https://"));
+    let one_click_by = if says_one_click && https {
+        let from_domain = domain_part(&from.email);
+        dkim_passed(msg).and_then(|(by, passed)| {
+            let passed: Vec<String> = passed.into_iter().filter(|d| same_org(d, &from_domain)).collect();
+            (!passed.is_empty() && signs_list_headers(msg, &passed)).then_some(by)
+        })
+    } else {
+        None
+    };
+    Some(ListHeaders { key, name, unsub_web, unsub_mailto, one_click_by })
+}
+
+/// RFC 2047 words (`=?utf-8?q?...?=`) in a list name, decoded through the parser itself.
+fn decode_words(s: &str) -> String {
+    if !s.contains("=?") {
+        return s.to_string();
+    }
+    let raw = format!("Subject: {s}\r\n\r\n");
+    MessageParser::new()
+        .parse(raw.as_bytes())
+        .and_then(|m| m.subject().map(str::to_string))
+        .unwrap_or_else(|| s.to_string())
 }
 
 /// Headers in which mail servers note the address a message was delivered to.
@@ -134,8 +303,10 @@ pub fn parse(raw: &[u8]) -> ParsedMail {
             }
         })
         .collect();
+    let list = list_headers(&msg, &from);
     ParsedMail {
         subject: msg.subject().unwrap_or_default().trim().to_string(),
+        list,
         from,
         to: addrs(msg.to()),
         cc: addrs(msg.cc()),
@@ -238,6 +409,68 @@ hoi
         assert!(parse(b"To: a@b.nl
 
 x").delivered_to.is_empty());
+    }
+
+    /// Decision 39: a newsletter is known by its List-Id, else by List-Unsubscribe or
+    /// Precedence: bulk and its sender; ordinary mail is no list mail.
+    #[test]
+    fn list_mail_is_recognised_by_its_headers() {
+        let l = parse(b"From: Bol <nieuws@mail.bol.com>\r\nList-Id: \"Bol.com nieuws\" <NIEUWS.bol.com>\r\nList-Unsubscribe: <mailto:uit@bol.com?subject=uit>,\r\n <http://bol.com/x>, <https://bol.com/afmelden?u=1>\r\nSubject: x\r\n\r\nx")
+            .list
+            .unwrap();
+        assert_eq!(l.key, "id:nieuws.bol.com");
+        assert_eq!(l.name, "Bol.com nieuws");
+        assert_eq!(l.unsub_web.as_deref(), Some("https://bol.com/afmelden?u=1"), "https before http");
+        assert_eq!(l.unsub_mailto.as_deref(), Some("mailto:uit@bol.com?subject=uit"));
+        assert_eq!(l.one_click_by, None);
+
+        let l = parse(b"From: Club <Info@Club.nl>\r\nPrecedence: bulk\r\n\r\nx").list.unwrap();
+        assert_eq!((l.key.as_str(), l.name.as_str(), l.unsub_web, l.unsub_mailto), ("from:info@club.nl", "", None, None));
+        let l = parse(b"From: a@b.nl\r\nList-Id: =?utf-8?q?Caf=C3=A9_nieuws?= <cafe.b.nl>\r\n\r\nx").list.unwrap();
+        assert_eq!(l.name, "Café nieuws");
+        let l = parse(b"From: a@b.nl\r\nList-Id: <kaal.b.nl>\r\n\r\nx").list.unwrap();
+        assert_eq!((l.key.as_str(), l.name.as_str()), ("id:kaal.b.nl", ""));
+
+        assert_eq!(parse(b"From: oma@x.nl\r\nSubject: hoi\r\n\r\nx").list, None);
+        assert_eq!(parse(b"From: oma@x.nl\r\nPrecedence: first-class\r\n\r\nx").list, None);
+    }
+
+    /// RFC 8058 one-click only when the receiving provider's verdict (the topmost
+    /// Authentication-Results) says the sender's own DKIM signature passed and signed both headers.
+    #[test]
+    fn one_click_needs_a_signature_the_provider_checked() {
+        let mail = |ar: &str, sig_d: &str, h: &str, from: &str| {
+            format!(
+                "{ar}DKIM-Signature: v=1; a=rsa-sha256; d={sig_d}; s=k;\r\n h=from:subject:\r\n {h}; bh=x; b=y\r\nFrom: {from}\r\nList-Unsubscribe: <https://bol.com/u?x=1>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n\r\nx"
+            )
+        };
+        let good_ar = "Authentication-Results: mx.google.com;\r\n dkim=pass header.i=@mail.bol.com header.s=k;\r\n spf=pass\r\n";
+        let both = "list-unsubscribe:list-unsubscribe-post";
+        let one = |raw: String| parse(raw.as_bytes()).list.unwrap().one_click_by.is_some();
+        let by = |raw: String| parse(raw.as_bytes()).list.unwrap().one_click_by;
+        assert_eq!(by(mail(good_ar, "mail.bol.com", both, "Bol <nieuws@bol.com>")).as_deref(), Some("mx.google.com"));
+        assert!(one(mail("Authentication-Results: mx; dkim=pass header.d=mail.bol.com\r\n", "mail.bol.com", both, "n@bol.com")));
+        assert!(!one(mail("Authentication-Results: dkim=pass header.d=mail.bol.com\r\n", "mail.bol.com", both, "n@bol.com")), "no server name");
+        assert!(!one(mail("", "mail.bol.com", both, "n@bol.com")), "no verdict from the provider");
+        assert!(!one(mail(good_ar, "mail.bol.com", "list-unsubscribe", "n@bol.com")), "the Post header is not signed");
+        assert!(!one(mail(good_ar, "mail.bol.com", both, "n@ing.nl")), "a signature of another domain than the sender's");
+        assert!(!one(mail("Authentication-Results: mx; dkim=fail header.d=mail.bol.com\r\n", "mail.bol.com", both, "n@bol.com")));
+        // Only the top one counts: a pass the sender wrote lower down is not believed.
+        let forged = "Authentication-Results: mx; dkim=none\r\nAuthentication-Results: mx; dkim=pass header.d=mail.bol.com\r\n";
+        assert!(!one(mail(forged, "mail.bol.com", both, "n@bol.com")));
+        let plain_http = mail(good_ar, "mail.bol.com", both, "n@bol.com").replace("https://", "http://");
+        assert!(!one(plain_http), "never over plain http");
+    }
+
+    /// The verdict counts only when it is the mailbox's own provider's (docs/screens.md, Safety).
+    #[test]
+    fn the_verdict_must_come_from_the_own_provider() {
+        assert!(checked_by_own_provider("mx.google.com", "imap.gmail.com"));
+        assert!(checked_by_own_provider("mx.solcon.nl", "imap.solcon.nl"));
+        assert!(checked_by_own_provider("solcon.nl", "mail.solcon.nl"));
+        assert!(!checked_by_own_provider("mx.google.com", "imap.solcon.nl"), "Google's verdict in a Solcon mailbox was written by the sender");
+        assert!(!checked_by_own_provider("mx", "imap.solcon.nl"));
+        assert!(!checked_by_own_provider("evil-solcon.nl", "imap.solcon.nl"));
     }
 
     const SAMPLE: &[u8] = b"From: =?utf-8?q?Jan_de_Vr=C3=AFes?= <jan@example.nl>\r\n\

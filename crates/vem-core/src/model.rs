@@ -128,6 +128,100 @@ pub struct DomainInbox {
     pub unread: u32,
 }
 
+/// Where a newsletter's mail shows (decision 39).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ListPlace {
+    /// In Postvak IN, as any mail (the start).
+    #[default]
+    Inbox,
+    /// Under "Nieuwsbrieven" in this app only; the server keeps it in Postvak IN.
+    App,
+    /// Moved on the server into the folder "Nieuwsbrieven", so webmail and the phone see it too.
+    Server,
+}
+
+impl ListPlace {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ListPlace::Inbox => "inbox",
+            ListPlace::App => "app",
+            ListPlace::Server => "server",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "app" => ListPlace::App,
+            "server" => ListPlace::Server,
+            _ => ListPlace::Inbox,
+        }
+    }
+}
+
+/// How "Afmelden" works for a newsletter, best first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UnsubscribeWay {
+    /// The app asks the sender's website itself (RFC 8058, a signature the provider checked).
+    OneClick,
+    /// A message to the sender's unsubscribe address, through Postvak UIT.
+    Mail,
+    /// The sender's unsubscribe page, opened in the browser.
+    Web,
+}
+
+/// One newsletter or mailing list of a mailbox, as "Nieuwsbrieven" shows it (decision 39).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MailingList {
+    pub id: String,
+    pub account_id: String,
+    /// The list's own name, else the sender's name, else its address.
+    pub name: String,
+    pub sender: String,
+    /// Messages of the list in this mailbox, outside Verwijderde items and Ongewenste e-mail.
+    pub count: u32,
+    /// Unread among them; 0 for a muted list.
+    pub unread: u32,
+    pub newest: String,
+    pub place: ListPlace,
+    pub muted: bool,
+    /// New mail of the list goes to Verwijderde items by itself.
+    pub delete_new: bool,
+    pub unsubscribe: Option<UnsubscribeWay>,
+    pub unsubscribed_at: Option<String>,
+    /// Imported mail kept on this computer: no server, so no "Nieuwsbrieven" folder there.
+    pub is_local: bool,
+}
+
+/// "Nieuwsbrieven" of one mailbox in the folder pane: how many lists, and the unread mail in the
+/// lists set apart from Postvak IN (muted ones not counted).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ListsPlace {
+    pub account_id: String,
+    pub lists: u32,
+    pub unread: u32,
+    /// The mailbox's own "Nieuwsbrieven" folder on the server, when the app made or uses one; the
+    /// folder pane shows it as this place, not as one more folder.
+    pub folder_id: Option<String>,
+}
+
+/// What "Afmelden" did.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Unsubscribed {
+    /// The sender's website took the one-click request.
+    Done,
+    /// A message to the sender's unsubscribe address waits in Postvak UIT (with undo send).
+    #[serde(rename_all = "camelCase")]
+    MailQueued { outbox_id: String },
+    /// The screen opens this page in the browser, after saying so.
+    #[serde(rename_all = "camelCase")]
+    OpenWeb { url: String },
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Folder {
@@ -204,6 +298,8 @@ pub struct MessageDetail {
     /// Addresses the mail server delivered this message to (Delivered-To, X-Original-To),
     /// lower case. Used to answer from the address the message came in on (decision 32).
     pub delivered_to: Vec<String>,
+    /// The newsletter this message belongs to, for the line above it (decision 39).
+    pub list: Option<MailingList>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -503,6 +599,7 @@ mod tests {
             references: vec![],
             invite: None,
             delivered_to: vec![],
+            list: None,
         };
         let v = serde_json::to_value(&d).unwrap();
         assert_eq!(v["subject"], "s");

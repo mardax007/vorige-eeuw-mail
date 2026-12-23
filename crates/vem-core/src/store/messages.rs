@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use rusqlite::{OptionalExtension, Row, params, params_from_iter};
 
+use super::lists::NOT_SET_APART;
 use super::{Store, from_json, json};
 use crate::error::{Code, Result, VemError};
 use crate::model::{Addr, Draft, MessageSummary, iso};
@@ -105,9 +106,11 @@ fn body_text(p: &ParsedMail) -> String {
 
 /// Postvak IN of mailbox ?1, not hidden, with an address at a domain: ?2 matches the JSON of To
 /// and Cc (`"email":"x@domain"`), ?3 the space-separated delivery addresses.
+/// Newsletters set apart (decision 39) are left out, as in the main Postvak IN.
 const DOMAIN_FILTER: &str = "m.account_id = ?1 AND m.hidden = 0
     AND m.folder_id IN (SELECT id FROM folders WHERE account_id = ?1 AND role = 'inbox')
-    AND (lower(m.to_json) LIKE ?2 OR lower(m.cc_json) LIKE ?2 OR m.delivered_to LIKE ?3)";
+    AND (lower(m.to_json) LIKE ?2 OR lower(m.cc_json) LIKE ?2 OR m.delivered_to LIKE ?3)
+    AND (m.list_id IS NULL OR m.list_id NOT IN (SELECT id FROM lists WHERE place != 'inbox' OR muted = 1))";
 
 /// The two LIKE patterns for a domain. Only letters, digits, dots and hyphens are accepted, so
 /// nothing in it acts as a wildcard.
@@ -143,6 +146,8 @@ impl Store {
     pub fn insert_message(&self, m: &NewMessage) -> Result<i64> {
         let p = parse::parse(&m.raw);
         let date = if p.date != 0 { p.date } else { m.fallback_date.unwrap_or(0) };
+        // Newsletters and mailing lists (decision 39): the message points to its list.
+        let list_id = p.list.as_ref().map(|h| self.upsert_list(&m.account_id, h, &p.from, date)).transpose()?;
         let id: i64 = {
             let db = self.db();
             if let Some(uid) = m.uid {
@@ -165,8 +170,8 @@ impl Store {
             db.execute(
                 "INSERT INTO messages (account_id, folder_id, uid, message_id_hdr, in_reply_to, references_json,
                     subject, from_name, from_email, to_json, cc_json, date, preview, unread, important,
-                    has_attachments, size, has_body, delivered_to)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+                    has_attachments, size, has_body, delivered_to, list_id, list_checked)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, 1)",
                 params![
                     m.account_id,
                     m.folder_id,
@@ -187,6 +192,7 @@ impl Store {
                     m.size.max(m.raw.len() as u64) as i64,
                     m.has_body as i64,
                     delivered_text(&p.delivered_to),
+                    list_id,
                 ],
             )?;
             db.last_insert_rowid()
@@ -221,10 +227,21 @@ impl Store {
         let account_id: String = self.db().query_row("SELECT account_id FROM messages WHERE id = ?1", [id], |r| r.get(0))?;
         let p = parse::parse(raw);
         let rel = self.write_eml(&account_id, id, raw)?;
+        let date: i64 = self.db().query_row("SELECT date FROM messages WHERE id = ?1", [id], |r| r.get(0))?;
+        let list_id = p.list.as_ref().map(|h| self.upsert_list(&account_id, h, &p.from, date)).transpose()?;
         self.db().execute(
             "UPDATE messages SET eml_path = ?2, has_body = 1, preview = ?3, has_attachments = ?4,
-                size = MAX(size, ?5), delivered_to = COALESCE(delivered_to, ?6) WHERE id = ?1",
-            params![id, rel, p.preview, (!p.attachments.is_empty()) as i64, raw.len() as i64, delivered_text(&p.delivered_to)],
+                size = MAX(size, ?5), delivered_to = COALESCE(delivered_to, ?6),
+                list_id = COALESCE(list_id, ?7), list_checked = 1 WHERE id = ?1",
+            params![
+                id,
+                rel,
+                p.preview,
+                (!p.attachments.is_empty()) as i64,
+                raw.len() as i64,
+                delivered_text(&p.delivered_to),
+                list_id
+            ],
         )?;
         self.index_search(id, &p, true)
     }
@@ -305,9 +322,17 @@ impl Store {
         self.with_tags(list)
     }
 
+    /// The messages of a folder. A Postvak IN leaves out the newsletters set apart or muted
+    /// (decision 39); they show under "Nieuwsbrieven".
     pub fn messages_in_folder(&self, folder_id: i64, offset: u32, limit: u32) -> Result<Vec<MessageSummary>> {
+        let is_inbox: bool = self
+            .db()
+            .query_row("SELECT role IS 'inbox' FROM folders WHERE id = ?1", [folder_id], |r| r.get(0))
+            .optional()?
+            .unwrap_or(false);
+        let apart = if is_inbox { format!("AND {NOT_SET_APART}") } else { String::new() };
         self.summaries_where(
-            "m.folder_id = ?1 AND m.hidden = 0 ORDER BY m.date DESC, m.id DESC LIMIT ?2 OFFSET ?3",
+            &format!("m.folder_id = ?1 AND m.hidden = 0 {apart} ORDER BY m.date DESC, m.id DESC LIMIT ?2 OFFSET ?3"),
             &[&folder_id, &limit, &offset],
         )
     }
@@ -315,8 +340,10 @@ impl Store {
     /// Every account's Postvak IN together (C7, "Alle postvakken").
     pub fn messages_in_all_inboxes(&self, offset: u32, limit: u32) -> Result<Vec<MessageSummary>> {
         self.summaries_where(
-            "m.hidden = 0 AND m.folder_id IN (SELECT id FROM folders WHERE role = 'inbox')
-             ORDER BY m.date DESC, m.id DESC LIMIT ?1 OFFSET ?2",
+            &format!(
+                "m.hidden = 0 AND m.folder_id IN (SELECT id FROM folders WHERE role = 'inbox') AND {NOT_SET_APART}
+                 ORDER BY m.date DESC, m.id DESC LIMIT ?1 OFFSET ?2"
+            ),
             &[&limit, &offset],
         )
     }

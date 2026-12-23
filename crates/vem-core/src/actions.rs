@@ -311,6 +311,7 @@ pub fn message_detail(store: &Store, key: &str, show_remote: bool) -> Result<Mes
         references: m.references.clone(),
         invite: crate::invite::find(&raw),
         delivered_to: p.delivered_to.clone(),
+        list: store.list_of_message(id)?.map(|l| store.mailing_list(l.id)).transpose()?,
         summary: m.summary,
     })
 }

@@ -159,5 +159,7 @@ The screen labels are "De server zei" and, when no server was involved, "Details
 | `VEM-AGENT-DENY-01` | De agent mag dit niet met dit adres. | Zet onder Instellingen > Geavanceerd "Concepten maken" of "Versturen" aan voor dit adres, als dat de bedoeling is. | phase 5 (decision 38) |
 | `VEM-AGENT-FIND-01` | Dit bericht is er niet voor de agent. | Het bericht bestaat niet, of hoort bij een adres dat de agent niet mag zien. | phase 5 (decision 38) |
 | `VEM-AGENT-SET-01` | Dit adres is niet van een van uw postvakken. | Kies een adres uit de lijst. Een ander adres van een postvak voegt u toe onder Instellingen > dat postvak > "Andere adressen in dit postvak". | phase 5 (decision 38) |
+| `VEM-LIST-UNSUB-01` | De afzender heeft de afmelding niet aangenomen. | Open de nieuwsbrief en kies daarin Afmelden (meestal helemaal onderaan). Lukt dat niet, zet de nieuwsbrief dan op Stil of kies Alles verwijderen. | phase 5 (decision 39) |
+| `VEM-LIST-UNSUB-02` | De website van de afzender was niet te bereiken voor de afmelding. | Kijk of de computer internet heeft en probeer het later nog eens. U kunt ook de nieuwsbrief openen en daarin Afmelden kiezen. | phase 5 (decision 39) |
 | `VEM-REPORT-CMD-01` | Uw bericht aan Martijn kon niet verstuurd worden. | Probeer het straks opnieuw. | phases 1-4 |
 | `VEM-APP-CMD-01` | Er ging iets onverwachts mis. | Probeer het nog eens. Blijft dit komen, vraag het dan aan Martijn. | phases 1-4 |

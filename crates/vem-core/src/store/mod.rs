@@ -8,6 +8,7 @@ pub mod contacts;
 pub mod folders;
 pub mod kv;
 pub mod lan;
+pub mod lists;
 pub mod messages;
 mod outbox;
 mod search;
@@ -25,7 +26,8 @@ pub use outbox::OutboxRow;
 pub use search::fts_query;
 
 /// 2 (19 November 2026): `accounts.addresses_json` and `messages.delivered_to` (decision 32).
-const SCHEMA_VERSION: i64 = 2;
+/// 3 (30 November 2026): the `lists` table and `messages.list_id`, `list_checked` (decision 39).
+const SCHEMA_VERSION: i64 = 3;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS accounts (
@@ -83,7 +85,9 @@ CREATE TABLE IF NOT EXISTS messages (
     draft_json TEXT,
     hidden INTEGER NOT NULL DEFAULT 0,
     remote_images_ok INTEGER NOT NULL DEFAULT 0,
-    delivered_to TEXT
+    delivered_to TEXT,
+    list_id INTEGER,
+    list_checked INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS messages_folder_uid ON messages(folder_id, uid) WHERE uid IS NOT NULL;
 CREATE INDEX IF NOT EXISTS messages_folder_date ON messages(folder_id, hidden, date DESC, id DESC);
@@ -169,7 +173,29 @@ CREATE TABLE IF NOT EXISTS kv (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS lists (
+    id INTEGER PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    sender_name TEXT,
+    unsub_web TEXT,
+    unsub_mailto TEXT,
+    one_click_by TEXT,
+    newest INTEGER NOT NULL DEFAULT 0,
+    place TEXT NOT NULL DEFAULT 'inbox',
+    muted INTEGER NOT NULL DEFAULT 0,
+    delete_new INTEGER NOT NULL DEFAULT 0,
+    delete_after_id INTEGER NOT NULL DEFAULT 0,
+    unsubscribed_at INTEGER,
+    UNIQUE (account_id, key)
+);
 "#;
+
+/// Indexes on columns that an older index only has after `add_missing_columns`.
+const LATE_INDEXES: &str = "CREATE INDEX IF NOT EXISTS messages_list ON messages(list_id) WHERE list_id IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS messages_list_unchecked ON messages(id) WHERE list_checked = 0;";
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -213,6 +239,7 @@ impl Store {
         conn.execute_batch(SCHEMA)?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         add_missing_columns(&conn)?;
+        conn.execute_batch(LATE_INDEXES)?;
         if version < SCHEMA_VERSION {
             conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION}"))?;
         }
@@ -239,8 +266,12 @@ impl Store {
 
 /// Columns added after the first version. `CREATE TABLE IF NOT EXISTS` leaves an older index's
 /// tables as they were, so each new column is added when it is not there yet.
-const ADDED_COLUMNS: [(&str, &str, &str); 2] =
-    [("accounts", "addresses_json", "TEXT"), ("messages", "delivered_to", "TEXT")];
+const ADDED_COLUMNS: [(&str, &str, &str); 4] = [
+    ("accounts", "addresses_json", "TEXT"),
+    ("messages", "delivered_to", "TEXT"),
+    ("messages", "list_id", "INTEGER"),
+    ("messages", "list_checked", "INTEGER NOT NULL DEFAULT 0"),
+];
 
 fn add_missing_columns(conn: &Connection) -> Result<()> {
     for (table, column, kind) in ADDED_COLUMNS {
@@ -308,8 +339,10 @@ mod tests {
             let db = Connection::open(dir.path().join("index.sqlite")).unwrap();
             let old = SCHEMA.replace(",
     addresses_json TEXT", "").replace(",
-    delivered_to TEXT", "");
-            assert!(!old.contains("delivered_to"));
+    delivered_to TEXT,
+    list_id INTEGER,
+    list_checked INTEGER NOT NULL DEFAULT 0", "");
+            assert!(!old.contains("delivered_to") && !old.contains("list_checked"));
             db.execute_batch(&old).unwrap();
             db.execute_batch("PRAGMA user_version=1;
                 INSERT INTO accounts (id, display_name, email, kind, created_at) VALUES ('a', 'Ria', 'ria@icloud.com', 'imap', 0);").unwrap();

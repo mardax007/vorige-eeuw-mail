@@ -52,6 +52,8 @@ pub enum Code {
     AgentDeny01,
     AgentFind01,
     AgentSet01,
+    ListUnsub01,
+    ListUnsub02,
     AppCmd01,
 }
 
@@ -100,6 +102,8 @@ impl Code {
         Code::AgentDeny01,
         Code::AgentFind01,
         Code::AgentSet01,
+        Code::ListUnsub01,
+        Code::ListUnsub02,
         Code::AppCmd01,
     ];
 
@@ -148,6 +152,8 @@ impl Code {
             Code::AgentDeny01 => "VEM-AGENT-DENY-01",
             Code::AgentFind01 => "VEM-AGENT-FIND-01",
             Code::AgentSet01 => "VEM-AGENT-SET-01",
+            Code::ListUnsub01 => "VEM-LIST-UNSUB-01",
+            Code::ListUnsub02 => "VEM-LIST-UNSUB-02",
             Code::AppCmd01 => "VEM-APP-CMD-01",
         }
     }

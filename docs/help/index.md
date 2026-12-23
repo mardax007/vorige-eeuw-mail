@@ -46,6 +46,8 @@ Elke melding in het programma heeft een code die begint met VEM. Klik op de code
 | [VEM-AGENT-DENY-01](VEM-AGENT-DENY-01.md) | De agent mag dit niet met dit adres. |
 | [VEM-AGENT-FIND-01](VEM-AGENT-FIND-01.md) | Dit bericht is er niet voor de agent. |
 | [VEM-AGENT-SET-01](VEM-AGENT-SET-01.md) | Dit adres is niet van een van uw postvakken. |
+| [VEM-LIST-UNSUB-01](VEM-LIST-UNSUB-01.md) | De afzender heeft de afmelding niet aangenomen. |
+| [VEM-LIST-UNSUB-02](VEM-LIST-UNSUB-02.md) | De website van de afzender was niet te bereiken voor de afmelding. |
 | [VEM-REPORT-CMD-01](VEM-REPORT-CMD-01.md) | Uw bericht aan Martijn kon niet verstuurd worden. |
 | [VEM-APP-CMD-01](VEM-APP-CMD-01.md) | Er ging iets onverwachts mis. |
 
