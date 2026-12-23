@@ -14,12 +14,14 @@ interface AttachmentListProps {
   problem: string | null;
   problemRef?: Ref<HTMLParagraphElement>;
   onAdd: () => void;
+  /** An iPhone keeps photos apart from files, so there they have a button of their own. */
+  onAddPhotos?: () => void;
   onRemove: (index: number) => void;
   onShrinkChange: (on: boolean) => void;
 }
 
 /** The files that go along: each with its size, and "Foto's kleiner maken" when it would help. */
-export function AttachmentList({ paths, files, shrinkPhotos, problem, problemRef, onAdd, onRemove, onShrinkChange }: AttachmentListProps) {
+export function AttachmentList({ paths, files, shrinkPhotos, problem, problemRef, onAdd, onAddPhotos, onRemove, onShrinkChange }: AttachmentListProps) {
   const known = paths.flatMap((p) => (files[p] ? [files[p]] : []));
   const photos = shrinkable(known);
   const total = known.reduce((sum, f) => sum + sentSize(f, shrinkPhotos), 0);
@@ -32,6 +34,12 @@ export function AttachmentList({ paths, files, shrinkPhotos, problem, problemRef
           <Icon name="attach" />
           {t("compose.attach")}
         </button>
+        {onAddPhotos && (
+          <button type="button" onClick={onAddPhotos}>
+            <Icon name="attach" />
+            {t("compose.attachPhotos")}
+          </button>
+        )}
       </div>
       {paths.length > 0 && (
         <ul aria-label={t("read.attachments")}>

@@ -1,8 +1,13 @@
 //! Mail kept on the PC, also on the paired phone (decision 26, docs/pc-to-phone.md). The PC looks
 //! for the phone every so often and brings it up to date; the phone listens while the app runs.
+//! Not on an iPhone: iOS hands a UDP broadcast only to apps with a right Apple gives on request to
+//! paid developers (decision 42).
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
+#[cfg(not(target_os = "ios"))]
+use tauri::Manager;
 
+#[cfg(not(target_os = "ios"))]
 use crate::AppState;
 
 /// The PC: how often it looks for the phone, and the first look after the start.
@@ -48,7 +53,10 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
-#[cfg(mobile)]
+#[cfg(target_os = "ios")]
+pub fn spawn(_app: AppHandle) {}
+
+#[cfg(target_os = "android")]
 pub fn spawn(app: AppHandle) {
     use std::sync::Arc;
     use tauri::Emitter;

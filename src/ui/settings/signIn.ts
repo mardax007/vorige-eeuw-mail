@@ -1,9 +1,13 @@
-import type { SignIn, VemError } from "../../api/types";
+import type { AppInfo, SignIn, VemError } from "../../api/types";
 import { t } from "../../i18n";
 
-/** The page the browser shows once the sign-in is done. A phone has no window to close. */
-export function oauthDonePage(isPhone: boolean): string {
-  return isPhone ? t("setup.oauthDonePagePhone") : t("setup.oauthDonePage");
+/**
+ * The page the browser shows once the sign-in is done. Android has no window to close; an iPhone
+ * shows the page over the app itself, so there it is closed.
+ */
+export function oauthDonePage(app: Pick<AppInfo, "isPhone" | "isIphone"> | null): string {
+  if (app?.isIphone) return t("setup.oauthDonePageIphone");
+  return app?.isPhone ? t("setup.oauthDonePagePhone") : t("setup.oauthDonePage");
 }
 
 const GOOGLE_DOMAINS: readonly string[] = ["gmail.com", "googlemail.com"];

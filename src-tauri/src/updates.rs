@@ -74,7 +74,8 @@ pub fn spawn(app: AppHandle) {
             }
             // Android never installs an update silently from outside a store: it only offers
             // "Bijwerken" (phase 5 task 8). A failed look is logged; the next one comes later.
-            #[cfg(mobile)]
+            // An iPhone gets a new version over the cable (docs/iphone.md).
+            #[cfg(target_os = "android")]
             if let Err(e) = check_android_update(&app).await {
                 vem_core::log::error("update.check_failed", &e);
             }
@@ -103,7 +104,7 @@ fn offer_of(r: &vem_core::apk_update::AndroidRelease) -> UpdateOffer {
     UpdateOffer { version: r.version.clone(), notes: note_lines(&r.notes) }
 }
 
-#[cfg(mobile)]
+#[cfg(target_os = "android")]
 async fn check_android_update(app: &AppHandle) -> vem_core::Result<()> {
     use tauri::Emitter;
     let (Some(windows_url), Some(_key)) = (option_env!("VEM_UPDATE_URL"), option_env!("VEM_UPDATER_PUBKEY")) else {

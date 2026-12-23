@@ -129,7 +129,8 @@ export interface CommandMap {
   send_message: { args: { draft: Draft }; result: OutboxItem };
   cancel_send: { args: { outboxId: string }; result: Draft };
   list_outbox: { args: NoArgs; result: OutboxItem[] };
-  pick_attachments: { args: NoArgs; result: string[] };
+  /** `photos` opens the photo library instead of the files (iPhone). */
+  pick_attachments: { args: { photos: boolean }; result: string[] };
   /** Size, what "Foto's kleiner maken" saves, and whether each file is still there. Only reads. */
   attachment_info: { args: { paths: string[] }; result: AttachmentFile[] };
   /** The largest message the mailbox's provider takes, in bytes; null when it names none. */

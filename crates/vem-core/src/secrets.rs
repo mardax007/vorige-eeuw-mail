@@ -57,6 +57,9 @@ impl Secrets {
         let plain = serde_json::to_vec(secret).map_err(|_| VemError::new(Code::StoreSecret01))?;
         let sealed = protect(&plain)?;
         let tmp = path.with_extension("tmp");
+        // Two connections of one mailbox can renew its sign-in together.
+        static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _one_at_a_time = WRITING.lock().unwrap_or_else(|e| e.into_inner());
         std::fs::write(&tmp, sealed).map_err(secret_io)?;
         std::fs::rename(&tmp, &path).map_err(secret_io)?;
         Ok(())
@@ -95,33 +98,33 @@ fn unprotect(sealed: &[u8]) -> Result<Vec<u8>> {
     dpapi::call(sealed, false)
 }
 
-/// Android: the file holds the secret sealed with an AES key that lives in the Android Keystore
-/// (made on first use, never leaves the keystore). Same file layout as Windows, so the damage
-/// handling and tests above hold on both.
-#[cfg(target_os = "android")]
+/// A phone: the file holds the secret sealed with a key that the Android Keystore or the iPhone's
+/// Keychain keeps (made on first use). Same file layout as Windows, so the damage handling and
+/// tests above hold on all of them.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn protect(plain: &[u8]) -> Result<Vec<u8>> {
     keystore::seal(plain)
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn unprotect(sealed: &[u8]) -> Result<Vec<u8>> {
     keystore::open(sealed)
 }
 
-#[cfg(not(any(windows, target_os = "android")))]
+#[cfg(not(any(windows, target_os = "android", target_os = "ios")))]
 fn protect(_plain: &[u8]) -> Result<Vec<u8>> {
-    // Only Windows and Android are targets (CLAUDE.md, Stack); no plain-text fallback.
+    // Windows, Android and iPhone are the targets (CLAUDE.md, Stack); no plain-text fallback.
     Err(VemError::new(Code::StoreSecret01).with_detail("unsupported"))
 }
 
-#[cfg(not(any(windows, target_os = "android")))]
+#[cfg(not(any(windows, target_os = "android", target_os = "ios")))]
 fn unprotect(_sealed: &[u8]) -> Result<Vec<u8>> {
     Err(VemError::new(Code::StoreSecret01).with_detail("unsupported"))
 }
 
-/// Sealing with a 32-byte key (XChaCha20-Poly1305, random nonce in front). Used on Android with
-/// the key from the keystore; plain Rust, so the tests run it on Windows too.
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+/// Sealing with a 32-byte key (XChaCha20-Poly1305, random nonce in front). Used on a phone with
+/// the key from its keystore; plain Rust, so the tests run it on Windows too.
+#[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
 mod sealing {
     use chacha20poly1305::aead::{Aead, KeyInit};
     use chacha20poly1305::{XChaCha20Poly1305, XNonce};
@@ -152,20 +155,35 @@ mod sealing {
     }
 }
 
-/// The sealing key, kept in the Android Keystore through `android-native-keyring-store`
-/// (SharedPreferences encrypted with a key that never leaves the keystore). Made once, on the
-/// first password saved; Tauri sets up the Android context the crate needs.
-#[cfg(target_os = "android")]
+/// The sealing key, made once, on the first password saved. Android keeps it through
+/// `android-native-keyring-store` (SharedPreferences encrypted with a key that never leaves the
+/// keystore; Tauri sets up the context the crate needs), an iPhone in its Keychain.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 mod keystore {
     use std::sync::Mutex;
 
+    #[cfg(target_os = "android")]
     use android_native_keyring_store::by_store::store::Store;
+    #[cfg(target_os = "ios")]
+    use apple_native_keyring_store::protected::Store;
     use keyring_core::api::CredentialStoreApi;
 
     use crate::error::{Code, Result, VemError};
 
     const SERVICE: &str = "tech.mardax.vem";
     const USER: &str = "secrets-key-v1";
+
+    fn entry() -> keyring_core::Result<keyring_core::Entry> {
+        #[cfg(target_os = "android")]
+        let modifiers = None;
+        // Readable while the iPhone is locked too, so mail keeps going out; never to iCloud or
+        // to another iPhone through a backup.
+        #[cfg(target_os = "ios")]
+        let modifiers = std::collections::HashMap::from([("access-policy", "after-first-unlock-this-device-only")]);
+        #[cfg(target_os = "ios")]
+        let modifiers = Some(&modifiers);
+        Store::new()?.build(SERVICE, USER, modifiers)
+    }
 
     /// Held after the first read; the lock also stops two threads from each making a key.
     static KEY: Mutex<Option<[u8; 32]>> = Mutex::new(None);
@@ -180,8 +198,7 @@ mod keystore {
         if let Some(k) = *held {
             return Ok(k);
         }
-        let store = Store::new().map_err(|_| failed("keystore"))?;
-        let entry = store.build(SERVICE, USER, None).map_err(|_| failed("keystore"))?;
+        let entry = entry().map_err(|_| failed("keystore"))?;
         let key = match entry.get_secret() {
             Ok(bytes) => <[u8; 32]>::try_from(bytes.as_slice()).map_err(|_| failed("keystore key"))?,
             Err(keyring_core::Error::NoEntry) => {

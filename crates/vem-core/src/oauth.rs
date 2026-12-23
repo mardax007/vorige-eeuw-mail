@@ -55,7 +55,8 @@ pub fn available(sign_in: SignIn) -> bool {
 
 /// Google blocks the loopback redirect for apps on Android and wants its Android library there,
 /// tied to the signing key; a Gmail mailbox on a phone takes an app password instead (phase 5
-/// task 3). Microsoft accepts `http://localhost` from any public client, so it stays.
+/// task 3). Microsoft accepts `http://localhost` from any public client, so it stays. An iPhone shows
+/// the sign-in page inside the app (`commands::SIGN_IN_BROWSER`), so the loopback works for both.
 fn offered(sign_in: SignIn, on_android: bool, has_client: bool) -> bool {
     match sign_in {
         SignIn::Password => false,

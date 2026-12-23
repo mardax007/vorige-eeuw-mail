@@ -216,6 +216,7 @@ export const nl = {
   "compose.subject": "Onderwerp",
   "compose.body": "Bericht",
   "compose.attach": "Bijlage toevoegen",
+  "compose.attachPhotos": "Foto's toevoegen",
   "compose.removeAttachment": "Weghalen",
   "compose.removeAttachmentNamed": "{name} weghalen",
   "compose.shrinkPhotos": "Foto's kleiner maken",
@@ -348,6 +349,7 @@ export const nl = {
   "setup.stop": "Stoppen",
   "setup.oauthDonePage": "U bent ingelogd. U kunt dit venster sluiten en teruggaan naar Vorige Eeuw Mail.",
   "setup.oauthDonePagePhone": "U bent ingelogd. Open Vorige Eeuw Mail weer om verder te gaan.",
+  "setup.oauthDonePageIphone": "U bent ingelogd. Sluit deze pagina om verder te gaan.",
   "setup.googleAppPassword": "Google laat dit programma niet binnen met uw gewone wachtwoord. Vraag Martijn om een app-wachtwoord voor u te maken, en typ dat hieronder in.",
   "setup.microsoftNotYet": "Dit soort postvak (Outlook.com, Hotmail, Live) kan het programma nog niet openen. Vraag Martijn wat u kunt doen.",
 
@@ -545,6 +547,10 @@ export const nl = {
   "lan.done": "De mail van de computer staat nu ook op deze telefoon.",
   "import.phoneFiles":
     "Oude mail uit Outlook of Windows Live Mail haalt u op met Vorige Eeuw Mail op de computer. Is deze telefoon gekoppeld, dan komt die mail daarna vanzelf ook hier.",
+  "import.iphoneFiles":
+    "Oude mail uit Outlook of Windows Live Mail haalt u op met Vorige Eeuw Mail op de computer. Kies daar \"In mijn postvak zetten\", dan ziet u die mail ook op deze iPhone.",
+  "phone.cameraDeniedIphone":
+    "Vorige Eeuw Mail mag de camera niet gebruiken. Tik op Instellingen openen en zet Camera aan. Kom dan terug en tik op Code scannen.",
   "phone.cameraDenied":
     "Vorige Eeuw Mail mag de camera niet gebruiken. Tik op Instellingen openen, kies Machtigingen en zet Camera aan. Kom dan terug en tik op Code scannen.",
   "phone.openSettings": "Instellingen openen",

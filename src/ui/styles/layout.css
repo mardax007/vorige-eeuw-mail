@@ -6,6 +6,18 @@
   height: 100%;
 }
 
+/* Only WebKit on an iPhone knows this property. Its web view runs under the clock and the home bar;
+   Android's own window (MainActivity.kt) and Windows already keep clear of theirs. */
+@supports (-webkit-touch-callout: none) {
+  #root {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .bottom-bars:not(:empty) {
+    padding-bottom: 8px !important;
+  }
+}
+
 .app.loading {
   background: var(--canvas);
   justify-content: center;

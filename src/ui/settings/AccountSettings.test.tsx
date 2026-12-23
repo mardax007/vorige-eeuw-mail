@@ -140,7 +140,8 @@ describe("Instellingen on a phone", () => {
 
 describe("the page the browser shows after signing in", () => {
   it("says to close the window on a PC and to go back to the app on a phone", () => {
-    expect(oauthDonePage(false)).toBe("U bent ingelogd. U kunt dit venster sluiten en teruggaan naar Vorige Eeuw Mail.");
-    expect(oauthDonePage(true)).toBe("U bent ingelogd. Open Vorige Eeuw Mail weer om verder te gaan.");
+    expect(oauthDonePage(null)).toBe("U bent ingelogd. U kunt dit venster sluiten en teruggaan naar Vorige Eeuw Mail.");
+    expect(oauthDonePage({ isPhone: true })).toBe("U bent ingelogd. Open Vorige Eeuw Mail weer om verder te gaan.");
+    expect(oauthDonePage({ isPhone: true, isIphone: true })).toBe("U bent ingelogd. Sluit deze pagina om verder te gaan.");
   });
 });

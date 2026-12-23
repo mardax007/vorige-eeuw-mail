@@ -118,7 +118,7 @@ function SignInAgain({ account }: { account: Account }) {
     isStopping.current = false;
     setPhase("busy");
     try {
-      await api.reauthAccount(account.id, oauthDonePage(appInfo?.isPhone ?? false));
+      await api.reauthAccount(account.id, oauthDonePage(appInfo));
       setPhase("done");
       await refresh();
     } catch (e: unknown) {

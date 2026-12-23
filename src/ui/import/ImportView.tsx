@@ -180,7 +180,7 @@ export function ImportView() {
       <h2>{t("import.title")}</h2>
 
       {isPhone ? (
-        <p>{t("import.phoneFiles")}</p>
+        <p>{appInfo?.isIphone ? t("import.iphoneFiles") : t("import.phoneFiles")}</p>
       ) : (
         <>
           <h3>{t("import.found")}</h3>

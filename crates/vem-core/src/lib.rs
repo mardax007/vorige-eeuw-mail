@@ -31,6 +31,8 @@ pub mod store;
 
 pub use error::{Code, Result, VemError};
 
+/// The iPhone build names its version itself (scripts/iphone.sh); the release workflow writes it in
+/// Cargo.toml.
 pub fn version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+    option_env!("VEM_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }

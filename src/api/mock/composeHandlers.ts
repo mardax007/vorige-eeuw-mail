@@ -171,7 +171,7 @@ export function createComposeHandlers(store: MockStore): Pick<CommandHandlers, C
     list_outbox: () => store.get().outbox.map((o) => o.item),
     pick_text_photo: () => ({ dataUrl: SAMPLE_PHOTO }),
     paste_text_photo: ({ data }) => ({ dataUrl: data === "" ? null : SAMPLE_PHOTO }),
-    pick_attachments: () => ["C:\\Users\\Ria\\Pictures\\Kleinkinderen.jpg"],
+    pick_attachments: ({ photos }) => [photos ? "/tmp/IMG_0412.jpg" : "C:\\Users\\Ria\\Pictures\\Kleinkinderen.jpg"],
     attachment_info: ({ paths }) => paths.map(mockFile),
     send_size_limit: () => MOCK_SEND_LIMIT,
     open_attachment: () => undefined,

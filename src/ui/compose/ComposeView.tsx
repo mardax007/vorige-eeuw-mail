@@ -286,9 +286,9 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
     if (!isSending) void handleClose();
   }, 1);
 
-  const addAttachments = async () => {
+  const addAttachments = async (photos: boolean) => {
     try {
-      addPaths(await api.pickAttachments());
+      addPaths(await api.pickAttachments(photos));
     } catch (e: unknown) {
       setError(toVemError(e));
     }
@@ -480,7 +480,8 @@ export function ComposeView({ initial, autosaveMs = AUTOSAVE_MS, onClose }: Comp
         shrinkPhotos={fields.shrinkPhotos}
         problem={attachProblem}
         problemRef={attachProblemRef}
-        onAdd={() => void addAttachments()}
+        onAdd={() => void addAttachments(false)}
+        onAddPhotos={appInfo?.isIphone ? () => void addAttachments(true) : undefined}
         onRemove={(index) => update({ attachments: fields.attachments.filter((_, j) => j !== index) })}
         onShrinkChange={(shrinkPhotos) => update({ shrinkPhotos })}
       />

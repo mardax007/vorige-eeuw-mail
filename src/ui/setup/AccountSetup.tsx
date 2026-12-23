@@ -274,7 +274,7 @@ export function AccountSetup({ isFirstRun: isFirstRunNow }: AccountSetupProps) {
             }}
             onOAuth={() =>
               void run("waiting", () =>
-                api.addAccountOAuth(name.trim(), email.trim(), found, oauthDonePage(appInfo?.isPhone ?? false)),
+                api.addAccountOAuth(name.trim(), email.trim(), found, oauthDonePage(appInfo)),
               )
             }
           />

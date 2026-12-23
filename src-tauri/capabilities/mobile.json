@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Android: the notification plugin's own start script asks whether notifications are allowed; Telefoon koppelen reads the PC's code with the camera; the back key does what the screen's own Terug does (src/api/backButton.ts).",
-  "platforms": ["android"],
+  "description": "Phone: the notification plugin's own start script asks whether notifications are allowed; Telefoon koppelen reads the PC's code with the camera; the back key does what the screen's own Terug does (src/api/backButton.ts).",
+  "platforms": ["android", "iOS"],
   "windows": ["main"],
   "permissions": [
     "notification:allow-is-permission-granted",

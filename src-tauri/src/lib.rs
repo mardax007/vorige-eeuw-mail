@@ -8,6 +8,8 @@ mod backup_cmd;
 #[cfg(windows)]
 mod badge;
 mod commands;
+#[cfg(target_os = "ios")]
+mod iphone;
 mod pc_to_phone;
 mod shell;
 mod updates;
@@ -139,7 +141,13 @@ pub fn run() {
             {
                 api.prevent_exit();
             }
+            // A phone cuts the connections of an app that is not in front; back in front, look for
+            // new mail and send what waits at once.
             #[cfg(mobile)]
-            let _ = (app, event);
+            if let tauri::RunEvent::WindowEvent { event: tauri::WindowEvent::Resumed, .. } = event {
+                let engine = &app.state::<AppState>().engine;
+                engine.wake(None);
+                engine.outbox_changed_elsewhere();
+            }
         });
 }

@@ -5,9 +5,9 @@ import App from "../../App";
 import { api } from "../../api/client";
 import { resetMockBackend } from "../../api/mock";
 
-async function openSettings(isPhone: boolean) {
+async function openSettings(isPhone: boolean, isIphone = false) {
   const real = api.appInfo;
-  vi.spyOn(api, "appInfo").mockImplementation(async () => ({ ...(await real()), isPhone }));
+  vi.spyOn(api, "appInfo").mockImplementation(async () => ({ ...(await real()), isPhone, isIphone }));
   const user = userEvent.setup();
   render(<App />);
   await screen.findByRole("navigation", { name: "Mappen" });
@@ -18,6 +18,19 @@ async function openSettings(isPhone: boolean) {
 
 beforeEach(() => resetMockBackend());
 afterEach(() => vi.restoreAllMocks());
+
+describe("Nieuwe mail direct melden", () => {
+  it("is there on Android", async () => {
+    await openSettings(true);
+    expect(screen.getByRole("checkbox", { name: "Nieuwe mail direct melden" })).toBeTruthy();
+  });
+
+  it("is not there on an iPhone, which stops apps that are not in front", async () => {
+    await openSettings(true, true);
+    expect(screen.getByRole("checkbox", { name: "Melding bij nieuwe mail" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: "Nieuwe mail direct melden" })).toBeNull();
+  });
+});
 
 describe("Weergave (decision 36)", () => {
   /** A device set to dark or light, with a way to change it while the app is open. */

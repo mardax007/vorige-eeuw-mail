@@ -56,6 +56,11 @@ keyring-core = "1.0.1"
 jni = { version = "0.22.4", default-features = false }
 ndk-context = "0.1.1"
 
+# iPhone (decision 42): the same key, in the phone's Keychain.
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1.0.3", features = ["protected"] }
+keyring-core = "1.0.1"
+
 [features]
 # Only for integration tests against the local throwaway test server. Never enabled by the app.
 test-support = []

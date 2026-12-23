@@ -387,6 +387,8 @@ export interface AppInfo {
   whatsNew?: string[] | null;
   /** The Android app: no "Starten met Windows". */
   isPhone?: boolean;
+  /** The iPhone app: isPhone holds too, but it has no background service and no updates. */
+  isIphone?: boolean;
 }
 
 /** Events the core sends to the screens. */

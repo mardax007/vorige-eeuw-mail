@@ -90,7 +90,8 @@ export function SettingsView() {
         isOn={settings.notifications}
         onChange={(on) => void updateSettings({ notifications: on })}
       />
-      {appInfo?.isPhone && (
+      {/* An iPhone does not let an app keep looking for mail (decision 42). */}
+      {appInfo?.isPhone && !appInfo.isIphone && (
         <>
           <Toggle
             id="set-background"

@@ -2,7 +2,7 @@
 // sizes and the size warning, Weggooien, the contact picker, the signature that follows "Van",
 // the forgotten attachment, dropped files and where the cursor starts.
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
@@ -32,6 +32,21 @@ function renderCompose(initial: Draft = draft, onClose = vi.fn()) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("attachments: size, smaller photos and the provider's limit", () => {
+  it("takes photos from the library with a button of their own on an iPhone, and only there", async () => {
+    const { user } = renderCompose();
+    await screen.findByRole("button", { name: "Bijlage toevoegen" });
+    expect(screen.queryByRole("button", { name: "Foto's toevoegen" })).toBeNull();
+    cleanup();
+
+    const real = await api.appInfo();
+    vi.spyOn(api, "appInfo").mockResolvedValue({ ...real, isPhone: true, isIphone: true });
+    const pick = vi.spyOn(api, "pickAttachments");
+    renderCompose();
+    await user.click(await screen.findByRole("button", { name: "Foto's toevoegen" }));
+    expect(pick).toHaveBeenCalledWith(true);
+    expect((await screen.findByRole("list", { name: "Bijlagen" })).textContent).toContain("IMG_0412.jpg");
+  });
+
   it("shows each file's size and offers Foto's kleiner maken only for a large photo", async () => {
     const { user } = renderCompose();
     // Nothing attached: no question about photos.

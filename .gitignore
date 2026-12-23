@@ -58,6 +58,11 @@ dist-ssr
 *.log
 .serena/
 
-# No iPhone version: tauri icon makes these anyway
+# The iPhone app has its own copy of the one it needs (iphone/icon.png)
 src-tauri/icons/ios/
+# iPhone: signed apps and Apple's signing files
+*.ipa
+*.mobileprovision
+*.cer
+*.p8
 dist-android/

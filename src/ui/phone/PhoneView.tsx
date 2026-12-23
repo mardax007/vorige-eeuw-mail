@@ -155,7 +155,7 @@ type ScanPhase = "idle" | "denied" | "scanning" | "linking" | "linked";
  * page, so while it runs only a hint, a frame and a big Stoppen button stay on screen.
  */
 function PhoneScan() {
-  const { showError } = useApp();
+  const { appInfo, showError } = useApp();
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [isPaired, setIsPaired] = useState(false);
   const [isUnpaired, setIsUnpaired] = useState(false);
@@ -254,7 +254,7 @@ function PhoneScan() {
       <p>{t("phone.scanText")}</p>
       {phase === "denied" && (
         <div className="notice-bar" role="alert">
-          <span>{t("phone.cameraDenied")}</span>
+          <span>{appInfo?.isIphone ? t("phone.cameraDeniedIphone") : t("phone.cameraDenied")}</span>
           <button type="button" onClick={() => void settings()}>
             {t("phone.openSettings")}
           </button>

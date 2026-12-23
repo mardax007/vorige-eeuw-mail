@@ -26,6 +26,9 @@ type R<T> = std::result::Result<T, VemError>;
 
 /// The id the screens use for "Alle postvakken" (src/api/commands.ts).
 const ALL_INBOXES_ID: &str = "all-inboxes";
+/// Where the sign-in page of Google or Microsoft opens. An iPhone stops an app that is not in
+/// front, and with it the port that waits for the sign-in; so the page shows inside the app there.
+const SIGN_IN_BROWSER: Option<&str> = if cfg!(target_os = "ios") { Some("inAppBrowser") } else { None };
 /// Never opened straight from a mail: these run programs.
 const BLOCKED_EXTENSIONS: &[&str] = &[
     "exe", "com", "bat", "cmd", "scr", "pif", "msi", "msp", "js", "jse", "vbs", "vbe", "wsf", "wsh", "ps1", "hta",
@@ -53,6 +56,7 @@ pub struct AppInfo {
     updated_to: Option<String>,
     whats_new: Option<Vec<String>>,
     is_phone: bool,
+    is_iphone: bool,
 }
 
 #[tauri::command]
@@ -63,6 +67,7 @@ fn app_info(state: State<'_, AppState>) -> R<AppInfo> {
         updated_to: u.as_ref().map(|u| u.version.clone()),
         whats_new: u.map(|u| u.notes),
         is_phone: cfg!(mobile),
+        is_iphone: cfg!(target_os = "ios"),
     })
 }
 
@@ -123,7 +128,7 @@ async fn oauth_secret(app: &AppHandle, state: &AppState, sign_in: SignIn, email:
     let pending = vem_core::oauth::begin(sign_in, email).await?;
     let stop = Arc::new(tokio::sync::Notify::new());
     *state.sign_in_cancel.lock().unwrap_or_else(|e| e.into_inner()) = Some(stop.clone());
-    app.opener().open_url(&pending.url, None::<&str>).map_err(|e| app_error(e.to_string()))?;
+    app.opener().open_url(&pending.url, SIGN_IN_BROWSER).map_err(|e| app_error(e.to_string()))?;
     let result = tokio::select! {
         r = pending.finish(std::time::Duration::from_secs(300), done_page) => r,
         _ = stop.notified() => Err(VemError::new(Code::AuthLogin01).with_detail("stopped")),
@@ -452,11 +457,16 @@ fn list_outbox(state: State<'_, AppState>) -> R<Vec<OutboxItem>> {
 
 /// "Bijlage toevoegen": the files the user picks, as paths the message can be built from. On a
 /// phone the pick screen hands back `content://` addresses that only this moment may be read, so
-/// each file is copied into the app's own temporary folder and that copy is attached.
+/// each file is copied into the app's own temporary folder and that copy is attached. `photos`
+/// opens the photo library, which an iPhone's file screen does not show.
 #[tauri::command]
-async fn pick_attachments(app: AppHandle) -> R<Vec<String>> {
+async fn pick_attachments(app: AppHandle, photos: bool) -> R<Vec<String>> {
     let dialog_app = app.clone();
-    let picked = tauri::async_runtime::spawn_blocking(move || dialog_app.dialog().file().blocking_pick_files())
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let dialog = dialog_app.dialog().file();
+        let dialog = if photos { dialog.set_picker_mode(tauri_plugin_dialog::PickerMode::Image) } else { dialog };
+        dialog.blocking_pick_files()
+    })
         .await
         .map_err(|e| app_error(e.to_string()))?
         .unwrap_or_default();
@@ -464,6 +474,9 @@ async fn pick_attachments(app: AppHandle) -> R<Vec<String>> {
         let mut paths = Vec::with_capacity(picked.len());
         for (index, file) in picked.into_iter().enumerate() {
             let path = match file.clone().into_path() {
+                #[cfg(target_os = "ios")]
+                Ok(path) => crate::iphone::own_copy(&path)?,
+                #[cfg(not(target_os = "ios"))]
                 Ok(path) => path,
                 Err(_) => copy_of_picked(&app, file, index)?,
             };
@@ -533,6 +546,12 @@ async fn pick_text_photo(app: AppHandle, filter_name: String) -> R<Option<TextPh
     .await
     .map_err(|e| app_error(e.to_string()))?;
     let Some(picked) = picked else { return Ok(None) };
+    // An iPhone's own photo format becomes a JPEG on the way.
+    #[cfg(target_os = "ios")]
+    let picked = match picked.clone().into_path() {
+        Ok(path) => tauri_plugin_dialog::FilePath::Path(crate::iphone::own_copy(&path)?),
+        Err(_) => picked,
+    };
     // A Windows path, or on Android a content:// address; the fs plugin reads both.
     let unreadable = |e: std::io::Error| VemError::new(Code::StoreRead01).with_detail(e.kind().to_string());
     let mut options = tauri_plugin_fs::OpenOptions::new();
@@ -584,6 +603,13 @@ fn open_attachment(app: AppHandle, state: State<'_, AppState>, message_id: Strin
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(&name);
     std::fs::write(&path, bytes)?;
+    // An iPhone has no "open this file with its own app": it shows the file inside the app.
+    #[cfg(target_os = "ios")]
+    {
+        let _ = app;
+        crate::iphone::show_file(&path).map_err(app_error)
+    }
+    #[cfg(not(target_os = "ios"))]
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| app_error(e.to_string()))
 }
 
@@ -909,6 +935,8 @@ async fn export_folder(app: AppHandle, state: State<'_, AppState>, folder_id: St
     let info = state.engine.store.folder(fid)?;
     let shown = vem_core::imap::utf7::decode(&info.name).replace(['/', '\\', '.'], " ");
     let name = format!("{}.mbox", parse::safe_file_name(shown.trim()));
+    #[cfg(target_os = "ios")]
+    let fs_app = app.clone();
     let target = tauri::async_runtime::spawn_blocking(move || {
         app.dialog().file().set_file_name(name).add_filter("mbox", &["mbox"]).blocking_save_file()
     })
@@ -917,7 +945,13 @@ async fn export_folder(app: AppHandle, state: State<'_, AppState>, folder_id: St
     let Some(path) = target.and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let store = state.engine.store.clone();
     let p2: PathBuf = path.clone();
-    tauri::async_runtime::spawn_blocking(move || import::export::export_folder(&store, fid, &p2))
+    tauri::async_runtime::spawn_blocking(move || {
+        // An iPhone lets the app write to the chosen file only, not beside it as the export does.
+        #[cfg(target_os = "ios")]
+        return crate::iphone::write_through(&fs_app, &p2, |own| import::export::export_folder(&store, fid, own));
+        #[cfg(not(target_os = "ios"))]
+        import::export::export_folder(&store, fid, &p2)
+    })
         .await
         .map_err(|e| app_error(e.to_string()))??;
     Ok(Some(path.to_string_lossy().into_owned()))
