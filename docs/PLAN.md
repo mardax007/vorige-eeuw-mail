@@ -17,7 +17,8 @@ line, the older line is gone and `research.md` says what changed.
 ## 1. What it is
 
 - A free mail app for the family. Simple to use and simple to set up.
-- A Windows desktop app first. An Android app later, shared as an APK. No macOS, Linux or iPhone.
+- A Windows desktop app first. An Android app later, shared as an APK. Since 23
+  December 2026 also on Martijn's own iPhone (decision 42). No macOS or Linux.
 - A mail client for mailboxes people already have: an ISP, Gmail, their own domain. Not a mail host.
   "Works with anything" means anything that speaks IMAP and SMTP.
 - No stores, no paid signing certificates, no reviews at Google or Microsoft. Unsigned installers

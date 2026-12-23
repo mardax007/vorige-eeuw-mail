@@ -7,7 +7,8 @@ one by itself.
 
 - The app is free and for the family only. It stays simple, setup included.
 - A desktop app, not a web app. The first idea (a web app on Firebase with Cloudflare) is dropped.
-- Windows on the desktop, then Android. No macOS, Linux or iPhone.
+- Windows on the desktop, then Android. No macOS, Linux or iPhone (Martijn's own iPhone came later:
+  decision 42).
 - A client for existing mailboxes over IMAP and SMTP. Not a mail host.
 - Unsigned installers and APKs are fine. No stores, no paid signing, no reviews.
 - Import sources: Outlook (PST) and Windows Live Mail from this computer, and any mailbox over IMAP.
@@ -312,15 +313,20 @@ one by itself.
   phone is linked the code sits behind "Code voor de app tonen"; the page says it does not work on
   an iPhone. The PC app itself contacts nothing for it.
 
+- **Decision 42, an app for Martijn's own iPhone (Martijn, 23 December 2026: "Can you create a ios
+  app and install it to my phone that I connected via usb?", "Free method to my phone").** It replaces
+  "no iPhone" for his own phone only. Signed with his free Apple account, so it is renewed over the
+  cable every 7 days; no store, nothing in a release. Built on the Windows PC with the tools he already
+  had for Tessa (his correction: Claude had said it needs a Mac). Claude's choices: no update check on
+  an iPhone, "Nieuwe mail direct melden" is hidden there, attachments open in Apple's viewer, and the
+  mail stays out of iCloud backups. Mail kept on the PC does not reach an iPhone. See `iphone.md`.
+
 ## Open
 
 Decision 6 is made (Tauri stays; see "Build choices" below).
 
-- **An iPhone app?** Martijn asked for one on 23 December 2026; it goes against the earlier choice
-  "No macOS, Linux or iPhone". An iPhone app cannot be built on Windows: it needs a Mac, or GitHub's
-  macOS machines. Installing it needs an Apple account of Martijn's: a free one signs an app for 7
-  days at a time, the paid developer programme makes TestFlight possible for the family. In the code
-  it needs at least the iPhone's Keychain for passwords and another way to update.
+- **iPhones of the family?** The iPhone app of decision 42 is for Martijn's own phone. For others it
+  takes Apple's paid developer programme (99 euros a year) and TestFlight. Nobody asked for it yet.
 
 ## Build choices (16 November 2026, Claude Code; Martijn may overrule any of them)
 
@@ -479,4 +485,5 @@ Martijn accepted all three; they are now in `CLAUDE.md`.
 | 2026-11-29 | Decision 38: agent access over MCP for chosen own addresses, behind a hidden menu (Martijn) |
 | 2026-11-30 | Decision 39: newsletters recognised and gathered; per list apart (app or server), Stil, Alles verwijderen (also new mail) and Afmelden (one-click when checked) (Martijn) |
 | 2026-12-23 | Decision 40: the setup screen looks on the PC for the addresses and settings of other mail programs (Martijn); saved passwords stay unread and Thunderbird unsearched (Claude Code's reading) |
-| 2026-12-23 | Decision 41: "Telefoon koppelen" shows a code that downloads the Android app (Martijn); an iPhone app is open |
+| 2026-12-23 | Decision 41: "Telefoon koppelen" shows a code that downloads the Android app (Martijn) |
+| 2026-12-23 | Decision 42: an app for Martijn's own iPhone, signed for free, built in WSL (Martijn) |

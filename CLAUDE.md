@@ -13,7 +13,7 @@ Everything that touches mail runs on the user's own device. No mail passes throu
 Read when needed: `docs/PLAN.md` (the design and the facts behind it), `docs/features.md` (what is
 in, what is a candidate, what is out), `docs/screens.md` (screen rules for older users), `docs/sync.md`
 (cache rules), `docs/mailing-lists.md` (newsletters, decision 39), `docs/errors.md` (error rule and
-codes), `docs/pc-scan.md` (addresses and settings of other mail programs on the PC, decision 40),
+codes), `docs/iphone.md` (the iPhone app, decision 42), `docs/pc-scan.md` (addresses and settings of other mail programs on the PC, decision 40),
 `docs/family-inventory.md` (what the family really uses), `docs/research.md` (the research
 pass, with sources), `docs/sources.md` (older links).
 
@@ -48,7 +48,8 @@ pass, with sources), `docs/sources.md` (older links).
   crash output or git.
 - On Windows encrypt passwords and tokens with DPAPI (`CryptProtectData`, current user) and keep the
   result in its own file in the app's data folder (decided 16 November 2026; replaces the earlier
-  Credential Manager key, whose entries hold at most 2,560 bytes).
+  Credential Manager key, whose entries hold at most 2,560 bytes). On an iPhone the key that seals
+  them is in the Keychain, readable on that phone only (decision 42).
 - Never commit the updater's private key, the Android keystore, OAuth client files, test account
   passwords, Martijn's report address or real mail. Build-time secrets live in GitHub Actions
   secrets. `.gitignore` covers the usual places; look at `git status` before a commit.
@@ -111,13 +112,14 @@ pass, with sources), `docs/sources.md` (older links).
   sync, import and sign-in.
 - Rust crates: `async-imap` (tokio runtime), an own small SMTP client in `vem-core/src/smtp.rs`
   (instead of `lettre`, see `docs/DECISIONS.md`), `mail-parser`, `mail-builder`, `rusqlite` with FTS5,
-  `ammonia`, `outlook-pst`. SQLite index, messages as `.eml` files, secrets through DPAPI (Android: the keystore).
+  `ammonia`, `outlook-pst`. SQLite index, messages as `.eml` files, secrets through DPAPI (Android: the keystore, iPhone: the Keychain).
   The full list with reasons is in `docs/PLAN.md` section 2.
 - TLS through rustls with `rustls-platform-verifier` (the operating system's certificate store),
   never a built-in root list: antivirus mail scanning on family PCs needs the system store.
 - Fallback if the spike fails: Electron + ImapFlow + Nodemailer. Switching is Martijn's call, made on
   the spike report.
-- Targets: Windows 10/11 and Android. No macOS, Linux or iPhone.
+- Targets: Windows 10/11 and Android, plus Martijn's own iPhone (decision 42, `docs/iphone.md`; not
+  for the family, not in a release). No macOS or Linux.
 - App identifier `tech.mardax.vem` (Windows and Android; permanent). One public GitHub repository,
   licence GPL-3.0. Installed per user, no admin rights, so updates stay silent.
 
@@ -126,6 +128,7 @@ Layout:
     crates/vem-core/   mail logic without any Tauri dependency: testable headless, reused on Android
     crates/vem-mcp/    the agent helper (decision 38): MCP over stdio on top of vem-core, no network
     src-tauri/         thin Tauri shell: commands that call vem-core
+    iphone/            thin Swift shell for Martijn's iPhone, built in WSL (docs/iphone.md)
     src/               screens
     docs/              plan, phases, decisions, progress
 
@@ -146,6 +149,8 @@ Layout:
   `--target x86_64` for it). Started with `-writable-system` it reaches GreenMail on the PC as
   `10.0.2.2`, with a self-made test CA and a test autoconfig host; certificates, keystore and the
   `hosts` entry live in `F:\Projects\Mail-scratch\greenmail\tls`, outside the repository.
+- iPhone (23 December 2026): built in WSL `Ubuntu-22.04` with Rust, Swift and `xtool`, which is signed
+  in with Martijn's Apple account. No Mac. Never type that account's password or codes.
 
 ## Commands
 
@@ -163,6 +168,7 @@ Layout:
 | The app with live reload | `scripts\vcenv.cmd npm run tauri dev` |
 | Installer (NSIS, per user) | `scripts\vcenv.cmd npm run tauri build` (output in `target\release\bundle\nsis`) |
 | Android debug APK (phone, arm64) | `scripts\androidenv.cmd npm run tauri android build -- --debug --apk --target aarch64` (output in `src-tauri\gen\android\app\build\outputs\apk`) |
+| iPhone app (in WSL; `--install` puts it on the phone on the cable) | `node scripts\iphone.mjs 0.1.8 --install` (output in `target\iphone`) |
 
 GreenMail is the local test mail server (IMAPS 3993, SMTPS 3465, users `jan@example.test` and
 `piet@example.test`, password `geheim`; made-up test accounts, not secrets). The jar lives outside the
